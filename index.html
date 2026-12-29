@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Game Center</title>
+<meta name="description" content="Small games to play in your browser. Pick a carriage and play.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🚂</text></svg>">
+<meta property="og:type" content="website"><meta property="og:title" content="Game Center"><meta property="og:description" content="Small games to play in your browser. Pick a carriage and play.">
+<meta property="og:url" content="https://motumnl.github.io/game-center/"><meta property="og:image" content="https://motumnl.github.io/game-center/preview.jpg"><meta name="twitter:card" content="summary_large_image">
+
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Jersey+20&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--sky:#f2a72e;--glow:#fff0c2;--pine:#12302a;--pine2:#1d463c;--deep:#0a1f1b;--soft:#a9c9b4;--red:#c2263f;--ink:#26141d;--field:#fff0c2;--accent:#f2a72e}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--pine);transition:background-color .4s;scrollbar-color:var(--soft) var(--pine)}
+body{margin:0;background:var(--pine);transition:background-color .4s;color:var(--glow);font:20px/1.35 "Jersey 20",ui-monospace,monospace;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+::selection{background:var(--sky);color:var(--ink)}
+h1,h2,p,ul{margin:0;padding:0}ul{list-style:none}
+h1,h2,.play{font-family:"Jersey 10","Jersey 20",ui-monospace,monospace;font-weight:400}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:4px solid var(--accent);outline-offset:6px}
+.page{min-height:100vh;min-height:100svh;display:flex;flex-direction:column}
+.in{width:100%;max-width:1200px;margin:0 auto;padding-inline:max(20px,4vw)}
+
+/* scene: the canvas fills it, the train sits on its bottom edge */
+.scene{position:relative;overflow:clip;flex:1 0 auto;display:flex;flex-direction:column;background:var(--sky);color:var(--ink)}
+#view{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+header{position:relative;flex:1 0 auto;padding-top:clamp(20px,4vh,44px);padding-bottom:12px}
+h1{font-size:clamp(64px,10vw,108px);line-height:.8;letter-spacing:.01em}
+header .in{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:12px 20px;align-items:center}#find{display:contents}#theme{order:1}#tags{order:2}#tags{grid-column:1/-1;margin-left:-10px}
+.field{display:flex;align-items:center;position:relative;flex:none;background:var(--field);box-shadow:0 0 0 4px var(--ink)}
+.field svg{position:absolute;left:12px;width:20px;height:20px;fill:var(--ink);shape-rendering:crispEdges;pointer-events:none}.sort svg{left:auto;right:10px}
+.field input,.field select{appearance:none;-webkit-appearance:none;font:inherit;color:var(--ink);background:none;border:0;border-radius:0;height:40px;padding:0 12px 0 42px;width:250px;margin:0}
+.field select{width:158px;padding:0 36px 0 12px;cursor:pointer}option{background:var(--field);color:var(--ink)}
+input::placeholder{color:var(--ink);opacity:.72}input::-webkit-search-cancel-button{display:none}
+.field:focus-within{box-shadow:0 0 0 4px var(--ink),0 0 0 8px var(--field)}.field :focus-visible{outline:0}
+#tags{display:flex;flex-wrap:wrap;gap:4px 8px}
+#tags button{flex:none;height:44px;padding:0 10px;display:flex;align-items:center;gap:8px}
+#tags i{width:26px;height:26px;flex:none;display:grid;place-items:center;background:var(--field);border:4px solid var(--ink)}
+#tags svg{width:14px;height:14px;fill:var(--ink);shape-rendering:crispEdges}
+#tags button:hover{background:color-mix(in srgb,var(--ink) 14%,transparent)}#tags [aria-pressed=true]{background:color-mix(in srgb,var(--ink) 14%,transparent)}#tags [aria-pressed=true] i{background:var(--red)}#tags [aria-pressed=true] svg{fill:#fff}
+#theme{width:40px;height:40px;margin:4px;display:grid;place-items:center;background:var(--field);box-shadow:0 0 0 4px var(--ink)}#theme:active{transform:translateY(3px)}#theme:focus-visible{outline-color:var(--field);outline-offset:4px}
+#theme svg{width:40px;height:40px;shape-rendering:crispEdges;display:block}
+#tags button:disabled{opacity:.5;cursor:default;background:none}#tags :focus-visible{outline-color:var(--ink);outline-offset:-4px}
+.clear{margin-top:14px;min-height:44px;text-decoration:underline;text-underline-offset:5px;color:var(--accent)}
+#train{position:relative;height:calc(var(--px)*70);display:flex;gap:calc(var(--px)*6);overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;padding-inline:calc((100% - var(--px)*116)/2)}
+#train::-webkit-scrollbar{display:none}
+#train button{flex:none;width:calc(var(--px)*116);height:100%;scroll-snap-align:center}
+#train button:focus-visible{outline-color:var(--ink);outline-offset:-4px}
+
+/* the ground: what is in the carriage */
+.about{padding-block:clamp(20px,3.4vh,40px) 20px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px 56px;align-items:center;min-height:205px}
+.about h2{font-size:clamp(44px,5vw,60px);line-height:.85}
+.about p{max-width:680px;margin-top:12px;text-wrap:pretty}
+.about .ways{color:var(--soft)}
+.play{display:inline-block;font-size:36px;line-height:1;text-decoration:none;text-align:center;color:#fff;background:var(--red);padding:18px 34px 20px;box-shadow:0 0 0 4px var(--deep),0 0 0 8px var(--glow),0 8px 0 8px var(--deep);margin:8px 8px 16px}
+.play:hover{background:#d8344e}.play:active{transform:translateY(6px);box-shadow:0 0 0 4px var(--deep),0 0 0 8px var(--glow),0 2px 0 8px var(--deep)}
+.play:focus-visible{outline-offset:12px}
+nav{border-top:4px solid var(--pine2);padding-block:8px 12px}
+nav .in{display:flex;justify-content:space-between;align-items:flex-start;gap:8px 24px}
+#index{display:flex;gap:0 28px;overflow-x:auto;scrollbar-width:none}#index::-webkit-scrollbar{display:none}#index li{flex:none}
+nav button{min-height:44px;color:var(--soft);white-space:nowrap;display:flex;align-items:center;gap:10px}
+nav button:hover{color:var(--glow)}nav [aria-current=true]{color:var(--glow)}
+#index button::before{content:"";width:12px;height:12px;flex:none;background:var(--pine2)}#index [aria-current=true]::before{background:var(--accent)}
+nav svg{flex:none;width:20px;height:20px;fill:currentColor;shape-rendering:crispEdges}
+@media(max-width:1099px){header .in{grid-template-columns:minmax(0,1fr) auto;gap:14px 16px}h1{margin-bottom:4px;white-space:nowrap;font-size:clamp(44px,14.6vw,84px)}#theme{order:0;grid-row:1;grid-column:2;justify-self:end}.field input{width:100%}#q{min-width:0}.field:has(#q){margin-left:4px}.sort{margin-right:4px}
+#tags{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:calc(max(20px,4vw)*-1);padding-inline:calc(max(20px,4vw) - 10px)}#tags::-webkit-scrollbar{display:none}}
+@media(max-width:1000px){.about{min-height:232px}}
+@media(max-width:699px){.about{grid-template-columns:minmax(0,1fr);align-content:start;min-height:390px}.play{display:block}#index{gap:0 18px}nav .in{gap:0 12px}#brake{flex:none;min-width:44px;justify-content:flex-end}#brake span{display:none}}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="scene">
+    <canvas id="view" aria-hidden="true"></canvas>
+    <header><div class="in"><h1>Game Center</h1>
+      <button id="theme"></button>
+      <form id="find" role="search">
+        <label class="field"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 0h4v1H2zM1 1h1v1H1zM6 1h1v1H6zM0 2h1v4H0zM7 2h1v4H7zM1 6h1v1H1zM2 7h4v1H2zM6 6h2v2H6zM7 7h2v2H7zM8 8h2v2H8z"/></svg><input id="q" type="search" placeholder="Search games" aria-label="Search games" autocomplete="off" enterkeyhint="search"></label>
+        <label class="field sort"><select id="sort" aria-label="Sort games"><option value="new">Newest first</option><option value="old">Oldest first</option><option value="az">A to Z</option></select><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3h8v1H1zM2 4h6v1H2zM3 5h4v1H3zM4 6h2v1H4z"/></svg></label>
+        <div id="tags" role="group" aria-label="Filter by tag"></div>
+      </form>
+    </div></header>
+    <div id="train" role="group" aria-label="Carriages"></div>
+  </div>
+  <main class="in about" id="about" aria-live="polite"><noscript><p>Turn on JavaScript to see the train, or go straight to <a href="bellyflop/" style="color:inherit">Bellyflop</a>, <a href="bolt-brawl/" style="color:inherit">Bolt Brawl</a>, <a href="potion-panic/" style="color:inherit">Potion Panic</a> or <a href="last-alibi/" style="color:inherit">Last Alibi</a>.</p></noscript></main>
+  <nav aria-label="All games"><div class="in"><ul id="index"></ul><button id="brake"></button></div></nav>
+</div>
+<script>
+{
+/* ------------------------------------------------------------------ games
+   To add a game, put a new entry at the top of this list. It gets its own carriage.
+   id     short name for the link (#last-alibi)
+   tags   up to three short ones: they show as small icons on the carriage and become the filters (see ICONS)
+   paint  carriage colours: [body, shade, trim]
+   inside (optional) draws one window: inside(r, i, t), where r(x, y, w, h, colour) paints
+          inside a 14 x 16 window, i is the window number 0 to 4 and t is seconds */
+const GAMES = [
+  {
+    id: 'bellyflop', name: 'Bellyflop', url: 'bellyflop/',
+    text: 'A penguin platformer. Run, jump, belly slide down hills, smash through ice and take the crown back from the walrus.',
+    ways: 'Eight levels, 24 golden fish and a secret way out. One player, on PC or phone.',
+    tags: ['1 player', 'Platformer', 'Arcade'],
+    paint: ['#2f63c4', '#1d3f8f', '#ffffff'],
+    inside(r, i, t) { // a penguin belly slides through the whole carriage, chasing a golden fish
+      const c = t % 7, x = Math.round(c * 34 - 24 - i * 18), k = '#26141d';
+      r(0, 0, 14, 16, '#ffd98a'); r(0, 13, 14, 3, '#ffffff'); r(0, 15, 14, 1, '#a9c6f0');
+      const f = x + 19; r(f, 5, 5, 4, '#f2872e'); r(f + 1, 4, 4, 6, '#f2872e'); r(f - 2, 4, 2, 2, '#f2872e'); r(f - 2, 8, 2, 2, '#f2872e'); r(f + 3, 6, 1, 1, k);
+      r(x, 8, 11, 5, k); r(x + 2, 11, 9, 2, '#ffffff'); r(x + 8, 5, 6, 6, k); r(x + 11, 7, 2, 3, '#ffffff'); r(x + 12, 7, 1, 2, k); r(x + 14, 8, 2, 1, '#f2872e'); r(x + 7, 7, 2, 5, '#c2263f'); r(x - 2, 11, 2, 2, '#f2872e');
+    }
+  },
+  {
+    id: 'bolt-brawl', name: 'Bolt Brawl', url: 'bolt-brawl/',
+    text: 'Robot boxing for two people at opposite ends of one tablet. Win a quick surprise mini-game and your robot throws the punch.',
+    ways: '68 mini-games. Build your own robot. Two players on one touch screen, or solo on PC and phone.',
+    tags: ['2 players', 'Versus', 'Arcade'],
+    paint: ['#5a34b0', '#3b1f7a', '#ffc62b'],
+    inside(r, i, t) { // red winds up, the glove flies down the carriage, and blue's head pops off its neck
+      const c = t % 6, k = '#26141d', fly = c > 2 && c < 2.6 ? (c - 2) / .6 : -1, hit = c >= 2.6 && c < 4.6;
+      r(0, 0, 14, 16, hit && c < 2.7 ? '#ffffff' : '#ffd98a'); r(0, 13, 14, 3, '#f2a72e'); r(0, 9, 14, 1, '#c2263f');
+      const bot = (a, b, up, eye) => { r(2, 12, 10, 4, b); if (up) { r(6, 5, 2, 7, '#8d6a78'); r(6, 6, 2, 1, '#fff0c2'); r(6, 8, 2, 1, '#fff0c2'); r(6, 10, 2, 1, '#fff0c2'); } const y = up ? -3 : 3; r(2, y, 10, 8, k); r(3, y + 1, 8, 6, a); r(eye, y + 3, 2, 2, '#ffffff'); r(eye + 3, y + 3, 2, 2, '#ffffff'); };
+      if (i === 0) bot('#ff4b3e', '#b8243a', 0, 5);
+      if (i > 0 && i < 4) { const x = Math.round(fly * 54 - 8 - (i - 1) * 18); if (fly >= 0) { r(x - 5, 7, 5, 3, '#ff8a3d'); r(x, 5, 8, 7, k); r(x + 1, 6, 6, 5, '#ffc62b'); } }
+      if (i === 4) bot('#2a9df4', '#1a62b8', hit, 3);
+    }
+  },
+  {
+    id: 'potion-panic', name: 'Potion Panic', url: 'potion-panic/',
+    text: 'Run a potion shop together, badly. Chop, brew and throw potions at monster customers, then pick relics that stack into silly combos.',
+    ways: 'For two players on one PC, or solo on a phone. Early version.',
+    tags: ['2 players', 'Co-op', 'Rogue-lite'],
+    paint: ['#1f6f78', '#12454f', '#ffc94a'],
+    inside(r, i, t) { // the cauldron boils over, and the customer at the end turns into a frog
+      const c = t % 11, boil = c > 5 && c < 6.4, bang = c >= 6.4 && c < 6.7, frog = c >= 6.4, hop = boil ? (t * 12 | 0) % 2 : 0, k = '#26141d';
+      const witch = (hat, dark, hair, skin, y) => { r(3, 6 + y, 8, 5, hair); r(5, 7 + y, 4, 4, skin); r(5, 8 + y, 1, 1, k); r(8, 8 + y, 1, 1, k); r(2, 5 + y, 10, 1, dark); r(4, 3 + y, 6, 2, hat); r(6, 1 + y, 3, 2, hat); r(3, 11 + y, 8, 6, dark); };
+      r(0, 0, 14, 16, bang ? '#ffffff' : boil ? '#d9f28a' : '#ffd98a');
+      if (i === 0) { witch('#e2483d', '#a92a35', '#f39a3e', '#f6cda6', hop); }
+      if (i === 1) { // cauldron
+        r(3, 9, 8, 6, '#3a3f55'); r(2, 10, 10, 4, '#3a3f55'); r(2, 8, 10, 1, '#5b6380'); r(3, 7, 8, 1, '#5fae35'); r(3, 15, 2, 1, k); r(9, 15, 2, 1, k); r(4, 10, 1, 3, '#7a84a8');
+        const b = t * (boil ? 9 : 3); for (const [x, o] of [[4, 0], [7, 2], [9, 4]]) { const y = 6 - ((b + o) % 6 | 0); r(x, y, 2, 2, '#5fae35'); }
+        if (boil) { r(1, 7, 12, 2, '#5fae35'); r(1, 9, 1, 4, '#5fae35'); r(12, 9, 1, 3, '#5fae35'); }
+      }
+      if (i === 2) { witch('#35b09c', '#1f5f78', '#3a2a55', '#d59a70', hop ? 0 : 1); }
+      if (i === 3) { // shelves of bottles
+        r(0, 7, 14, 1, '#8a5a34'); r(0, 15, 14, 1, '#8a5a34');
+        for (const [x, y, a] of [[1, 2, '#e2483d'], [6, 2, '#4a8fc2'], [10, 2, '#5fae35'], [2, 10, '#8a5cc2'], [7, 10, '#e2483d']]) { r(x + 1, y, 1, 2, k); r(x, y + 2, 3, 3, a); r(x, y + 2, 1, 1, '#ffffff'); }
+      }
+      if (i === 4) {
+        if (frog) { const g = '#5fae35'; r(2, 6, 3, 3, g); r(9, 6, 3, 3, g); r(3, 7, 1, 1, k); r(10, 7, 1, 1, k); r(1, 8, 12, 5, g); r(3, 11, 8, 1, k); r(2, 13, 10, 3, g); r(5, 13, 4, 3, '#d8f59a'); }
+        else { const w = '#8a6a5a'; r(2, 1, 2, 3, w); r(10, 1, 2, 3, w); r(2, 3, 10, 7, w); r(4, 5, 2, 2, '#ffffff'); r(8, 5, 2, 2, '#ffffff'); r(5, 6, 1, 1, k); r(8, 6, 1, 1, k); r(5, 8, 4, 2, '#b8937a'); r(6, 8, 2, 1, k); r(2, 11, 10, 5, '#c94f4f'); }
+      }
+    }
+  },
+  {
+    id: 'last-alibi', name: 'Last Alibi', url: 'last-alibi/',
+    text: 'A murder mystery you solve with logic. Place every suspect on the floor plan, match the weapons, then name the one who was alone with the victim.',
+    ways: 'Ten-case investigation, endless mode and a new case every day.',
+    tags: ['Puzzle', 'Mystery', 'Rogue-lite'],
+    paint: ['#c2263f', '#8c1730', '#ffd98a'],
+    inside(r, i, t) { // the lights cut out; when they come back, one passenger is missing
+      const c = t % 12, out = c > 7 && c < 7.9 && !(c > 7.2 && c < 7.3), gone = c >= 7.9;
+      r(0, 0, 14, 16, out ? '#26141d' : '#ffd98a'); if (out) return;
+      const k = '#26141d';
+      if (i === 0) { r(4, 5, 6, 5, k); r(2, 5, 10, 1, k); r(5, 2, 4, 3, k); r(5, 9, 4, 2, k); r(2, 11, 10, 5, k); }        // hat
+      if (i === 1) { r(5, 5, 5, 5, k); r(4, 4, 7, 2, k); r(9, 2, 3, 3, k); r(6, 9, 3, 2, k); r(3, 11, 8, 5, k); }          // bun
+      if (i === 2 && !gone) { r(5, 3, 5, 6, k); r(6, 9, 3, 2, k); r(3, 11, 9, 5, k); r(5, 11, 5, 1, '#c2263f'); r(7, 12, 1, 3, '#c2263f'); }          // the victim
+      if (i === 3) { r(3, 3, 6, 6, k); r(4, 9, 4, 2, k); r(1, 11, 10, 5, k); if (gone) { r(12, 4, 1, 6, k); r(11, 10, 3, 1, k); r(11, 11, 2, 3, k); } } // knife
+      if (i === 4) { r(0, 0, 5, 16, '#8c1730'); r(5, 0, 2, 9, '#8c1730'); r(9, 6, 4, 4, k); r(10, 10, 2, 1, k); r(8, 11, 6, 5, k); } // curtain
+    }
+  }
+];
+const NEXT = { id: 'next-game', name: 'Next game', text: 'Something is under that sheet, and it is still being built. When it is ready, it gets a carriage of its own.', next: true };
+
+for (const s of GAMES) s.tags ||= [];
+const NONE = { id: '', name: 'No games found', text: 'Nothing on the train matches that. Try another word or fewer tags.', next: true, empty: true };
+let stops = [];
+const $ = s => document.querySelector(s), CAR = 116, GAP = 6;
+const view = $('#view'), g = view.getContext('2d'), scene = $('.scene'), train = $('#train'), about = $('#about'), index = $('#index'), brake = $('#brake');
+const calm = matchMedia('(prefers-reduced-motion:reduce)');
+const el = (tag, text, cls) => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
+
+/* ------------------------------------------------------------------ tag icons, 7 x 7. A tag without one gets a plain label shape. */
+const ICONS = {
+  '1 player': '..###.. ..###.. ..###.. ....... .#####. .#####. .#####.',
+  '2 players': '##...## ##...## ....... ###.### ###.### ###.### .......',
+  'Co-op': '.##.##. ####### ####### ####### .#####. ..###.. ...#...',
+  Versus: '#.....# ##...## .##.##. ..###.. #.###.# .##.##. ##...##',
+  Arcade: '..###.. ..###.. ..###.. ...#... ...#... .#####. #######',
+  Platformer: '.....## .....## ...#### ...#### .###### .###### #######',
+  Puzzle: '..##... ######. ######. ####### ####### ######. ##..##.',
+  Mystery: '.###... #...#.. #...#.. #...#.. .####.. ....##. .....##',
+  'Rogue-lite': '####### #.###.# ####### ###.### ####### #.###.# #######',
+  Adventure: '.#..... .####.. .###### .####.. .#..... .#..... ###....',
+  Cozy: '..#.#.. ....... #####.. ####### #####.# ####### .###...',
+  other: '####... #.###.. ######. ####### .###### ..####. ...##..'
+};
+const iconRows = t => (ICONS[t] || ICONS.other).split(' ');
+const iconSvg = t => `<i><svg viewBox="0 0 7 7" aria-hidden="true"><path d="${iconRows(t).map((r, y) => [...r].map((c, x) => c === '#' ? `M${x} ${y}h1v1h-1z` : '').join('')).join('')}"/></svg></i>`;
+
+/* ------------------------------------------------------------------ page */
+let at = -1, started = false, rolling = !calm.matches;
+const q = $('#q'), sort = $('#sort'), tags = $('#tags'), picked = new Set(), plain = t => t.toLowerCase().normalize('NFD').replace(/[^a-z0-9 ]/g, '');
+const TAGS = [...new Set(GAMES.flatMap(s => s.tags))].sort();
+for (const t of TAGS) { const b = el('button', t); b.type = 'button'; b.insertAdjacentHTML('afterbegin', iconSvg(t)); b.onclick = () => { picked.has(t) ? picked.delete(t) : picked.add(t); find(); }; tags.append(b); }
+const fits = (s, words, need) => need.every(t => s.tags.includes(t)) && words.every(w => plain([s.name, s.text, ...s.tags].join(' ')).includes(w));
+function find(first) { // couple up only the carriages that match, in the chosen order
+  const words = plain(q.value).split(' ').filter(Boolean), keep = stops[at]?.id, old = stops.map(s => s.id).join();
+  let list = GAMES.filter(s => fits(s, words, [...picked]));
+  if (sort.value === 'old') list.reverse(); if (sort.value === 'az') list.sort((a, b) => a.name.localeCompare(b.name));
+  stops = !words.length && !picked.size ? [...list, NEXT] : list.length ? list : [NONE];
+  [...tags.children].forEach((b, i) => { const t = TAGS[i], on = picked.has(t); b.setAttribute('aria-pressed', on); b.disabled = !on && !GAMES.some(s => fits(s, words, [...picked, t])); });
+  if (stops.map(s => s.id).join() === old) return;
+  train.replaceChildren(...stops.map((s, i) => { const car = el('button'); car.setAttribute('aria-label', [s.name, ...(s.tags || [])].join(', ')); car.onclick = () => go(i); return car; }));
+  index.replaceChildren(...stops.filter(s => !s.empty).map((s, i) => { const li = el('li'), b = el('button', s.name); b.onclick = () => go(i); li.append(b); return li; }));
+  if (first) return;
+  at = -1; const same = stops.findIndex(s => s.id === keep); go(sort === document.activeElement ? 0 : Math.max(0, same), true);
+  if (!calm.matches) arrive = Math.max(arrive, .45); if (rolling) wake(); else draw();
+}
+function clear() { q.value = ''; picked.clear(); find(); }
+q.oninput = () => find(); sort.onchange = () => find(); $('#find').onsubmit = e => { e.preventDefault(); q.blur(); };
+const step = () => (CAR + GAP) * P;
+function go(i, now) { train.scrollTo({ left: i * step(), behavior: now || calm.matches ? 'instant' : 'smooth' }); if (now) show(i); }
+function show(i) {
+  if (i === at) return;
+  const s = stops[at = i], words = el('div');
+  words.append(el('h2', s.name), el('p', s.text)); if (s.ways) words.append(el('p', s.ways, 'ways'));
+  about.replaceChildren(words);
+  if (s.url) { const a = el('a', 'Play', 'play'); a.href = s.url; a.setAttribute('aria-label', 'Play ' + s.name); about.append(a); }
+  index.querySelectorAll('button').forEach((b, j) => b.setAttribute('aria-current', j === i));
+  if (s.empty) { const b = el('button', 'Show all games', 'clear'); b.onclick = () => { clear(); q.focus(); }; words.append(b); }
+  const li = index.children[i]; if (li) index.scrollTo({ left: li.offsetLeft - index.offsetLeft - 40, behavior: 'instant' });
+  if (started && s.id) try { history.replaceState(null, '', '#' + s.id); } catch (e) { /* the link is a nicety */ }
+}
+train.addEventListener('scroll', () => { show(Math.max(0, Math.min(stops.length - 1, Math.round(train.scrollLeft / step())))); if (!rolling) draw(); }, { passive: true });
+addEventListener('keydown', e => { const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (!d || e.altKey || e.ctrlKey || e.metaKey || e.target.closest?.('input,select')) return; e.preventDefault(); const i = Math.max(0, Math.min(stops.length - 1, at + d)); go(i); if (train.contains(document.activeElement)) train.children[i].focus({ preventScroll: true }); });
+const fromHash = () => stops.findIndex(s => '#' + s.id === location.hash);
+addEventListener('hashchange', () => { let i = fromHash(); if (i < 0 && GAMES.some(s => '#' + s.id === location.hash)) { clear(); i = fromHash(); } if (i >= 0) go(i); });
+function brakeLabel() { brake.innerHTML = `<svg viewBox="0 0 10 10" aria-hidden="true"><path d="${rolling ? 'M1 1h3v8H1zM6 1h3v8H6z' : 'M2 0h2v1h2v2h2v1h1v2H8v1H6v2H4v1H2z'}"/></svg><span>${rolling ? 'Stop train' : 'Start train'}</span>`; brake.setAttribute('aria-label', rolling ? 'Stop train' : 'Start train'); }
+brake.onclick = () => { rolling = !rolling; brakeLabel(); wake(); };
+
+/* ------------------------------------------------------------------ scenery, painted once per size */
+let P = 4, W = 0, H = 0, sky, layers = [], signs = {};
+const T = 640, wave = (x, a) => a.reduce((n, [k, h, p]) => n + Math.sin(x / T * Math.PI * 2 * k + p) * h, 0);
+const sheet = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+const seeded = s => () => (s = Math.imul(s ^ s >>> 15, 0x2c1b3c6d) + 0x9e3779b9 | 0, (s >>> 0) / 4294967296);
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+
+/* ------------------------------------------------------------------ themes
+   css     page colours        bands  sky, top to horizon     hills  three layers: [colour, lit edge]
+   ground  embankment, rail, sleepers    roof  carriage roof and its highlight    under  chassis
+   sun, extra, deco   paint the sky object, the far layer and the near layer
+   engine  what pulls the carriages      legs  what they ride on      dress  trimmings on each carriage
+   puff    smoke colours       fall   things drifting down */
+const THEMES = [
+  { id: 'sunset', name: 'Golden hour', chip: ['#f2a72e', '#fff6da', '#4f7a42'],
+    css: { sky: '#f2a72e', glow: '#fff0c2', pine: '#12302a', pine2: '#1d463c', deep: '#0a1f1b', soft: '#a9c9b4', red: '#c2263f', ink: '#26141d', field: '#fff0c2', accent: '#f2a72e' },
+    bands: ['#f2a72e', '#f6b740', '#fac858', '#fdd97c', '#ffe7a3'], hills: [['#dd9438'], ['#a98a35', '#c09b3d'], ['#4f7a42', '#6a9149']],
+    ground: ['#12302a', '#8d6a78', '#5e3a22'], roof: ['#26141d', '#4a2f3c'], under: '#26141d', pole: '#26141d', puff: ['#fff6da', '#ffe7a3'],
+    sun: (c, x, y, R) => disc(c, x, y, R, '#fff6da'), deco: (c, ys, r) => trees(c, ys, r, 46, (x, y, h) => pine(c, x, y, h, '#2f5b3b')), engine: (...a) => steam(...a), legs: (...a) => bogies(...a) },
+  { id: 'space', name: 'Outer space', chip: ['#2a1645', '#eba561', '#8f7fc0'],
+    css: { sky: '#1c0f30', glow: '#f6ecff', pine: '#251a3d', pine2: '#40305f', deep: '#120a20', soft: '#bbaed6', red: '#d8433f', ink: '#f6ecff', field: '#3a2360', accent: '#ffb15c' },
+    bands: ['#1c0f30', '#2a1645', '#41205c', '#642f6c', '#93456f'], hills: [['#523a78'], ['#6a5296', '#7d66aa'], ['#8f7fc0', '#ab9dd6']],
+    ground: ['#251a3d', '#ffb15c', '#251a3d'], roof: ['#c9c0e2', '#f6ecff'], under: '#5d5088', pole: '#d9cff0', stars: 60, low: 10,
+    sun(c, x, y, R) { const r = Math.round(R * .7); disc(c, x, y, r, '#eba561'); for (const [o, h, col] of [[-.55, 2, '#f7c98b'], [-.1, 3, '#cf7f4e'], [.45, 2, '#f7c98b']]) { const j = Math.round(o * r), w = Math.round(Math.sqrt(r * r - j * j)); c.fillStyle = col; c.fillRect(x - w, y + j, w * 2 + 1, h); }
+      c.fillStyle = '#ffe3b8'; for (let i = -R * 1.5 | 0; i <= R * 1.5; i++) { const k = Math.sqrt(Math.max(0, 1 - (i / (R * 1.5)) ** 2)) * R * .28, sl = i * -.22; c.fillRect(x + i, Math.round(y + sl + k), 1, 2); if (Math.abs(i) > r * .92) c.fillRect(x + i, Math.round(y + sl - k), 1, 1); } },
+    deco(c, ys, r) { for (let i = 0; i < 40; i++) { const x = 8 + r() * (T - 24) | 0, w = 4 + r() * 9 | 0, y = ys[x] + 5 + (r() * 9 | 0); c.fillStyle = '#6f5fa3'; c.fillRect(x, y, w, 2); c.fillRect(x + 1, y - 1, w - 2, 1); c.fillStyle = '#c3b7e8'; c.fillRect(x + 1, y + 2, w - 2, 1); } },
+    engine: (...a) => rocket(...a), legs: (...a) => thrusters(...a) },
+  { id: 'snow', name: 'Snowy night', chip: ['#24425c', '#ffffff', '#c2263f'],
+    css: { sky: '#1f3a54', glow: '#17303f', pine: '#eef4f4', pine2: '#c9d9dd', deep: '#a9c0c8', soft: '#48646f', red: '#c2263f', ink: '#f7fbfb', field: '#2d5270', accent: '#c2263f' },
+    bands: ['#1f3a54', '#2b4e69', '#43697f', '#6b8f9c', '#a3bfc0'], hills: [['#7fa0ad', '#e3eeee'], ['#a9c3c9', '#f4f9f9'], ['#d5e3e5', '#ffffff']],
+    ground: ['#eef4f4', '#5d7682', '#7a5a48'], roof: ['#ffffff', '#d5e3e5'], under: '#26141d', pole: '#33222c', puff: ['#ffffff', '#d5e3e5'], low: 10, fall: { n: 60, col: '#ffffff', vx: 22, vy: 17, big: 5 },
+    sun(c, x, y, R) { disc(c, x, y, Math.round(R * .75), '#fdf6dc'); disc(c, x + 5, y - 3, 3, '#e9dfbf'); disc(c, x - 5, y + 5, 2, '#e9dfbf'); },
+    deco: (c, ys, r) => trees(c, ys, r, 46, (x, y, h) => { pine(c, x, y, h, '#2c5a55'); c.fillStyle = '#ffffff'; c.fillRect(x, y - 3 - h, 1, 2); for (let j = 3; j < h; j += 4) c.fillRect(x - 1 - (j / 5 | 0), y - 4 - h + j, 3 + (j / 5 | 0), 1); }),
+    engine(x, b, a) { const e = x - 104, top = steam(x, b, a), w = '#ffffff'; box(e + 43, b - 49, 26, 3, w); box(e + 46, b - 50, 18, 1, w); box(e + 18, b - 35, 6, 2, w); box(e + 30, b - 34, 7, 2, w); box(e + 40, b - 34, 4, 1, w); box(e + 74, b - 38, 20, 3, w); box(e + 70, b - 36, 28, 2, w); for (let i = 0; i < 9; i++) box(e + 4 - i, b - 12 + i, 3, 1, '#5d7682'); return top; },
+    legs: (...a) => bogies(...a),
+    dress(x, y, t) { const w = '#ffffff'; box(x + 8, y - 2, CAR - 16, 2, w); box(x + 22, y - 3, 40, 1, w); for (const [o, h] of [[3, 3], [17, 2], [34, 4], [61, 2], [78, 3], [99, 4], [110, 2]]) box(x + o, y + 6, 2, h, w);
+      for (let i = 0; i < 19; i++) box(x + 4 + i * 6, y + 6 + (i % 3 === 1 ? 2 : 1), 2, 2, (Math.floor(t * 1.5) + i) % 4 ? ['#ff5a4e', '#ffd24a', '#5fd48a', '#58b8ff'][i % 4] : '#5d7682'); } },
+  { id: 'sakura', name: 'Cherry blossom', chip: ['#f6a9ba', '#e2566f', '#fff6f0'],
+    css: { sky: '#f3a2b5', glow: '#ffeef0', pine: '#4b1c3a', pine2: '#6b3054', deep: '#2f0f24', soft: '#e3b3c4', red: '#d23a5e', ink: '#431430', field: '#fff3ee', accent: '#ffa3ba' },
+    bands: ['#f3a2b5', '#f7b7c3', '#facbd0', '#fcdcd9', '#fff0e6'], hills: [['#a9b7d6'], ['#86a98c', '#9dbd9c'], ['#5f8f6b', '#7dab7d']],
+    ground: ['#4b1c3a', '#d9a7b8', '#7a4a3c'], roof: ['#fffaf5', '#e6d3da'], under: '#5b3350', pole: '#6b3054', fall: { n: 46, col: '#ffffff', col2: '#ee7f9d', vx: 26, vy: 11, big: 2 },
+    sun: (c, x, y, R) => disc(c, x, y, R, '#ea6a80'),
+    extra(c, h) { for (const x of [150, 470]) for (let j = 0; j < 58; j++) { const w = Math.round(5 + j * 1.15 + j * j * .008), y = h - 76 + j; c.fillStyle = '#a9b7d6'; c.fillRect(x - w, y, w * 2, 1); if (j < 13 || (j < 19 && j % 2)) { c.fillStyle = '#ffffff'; const k = j < 13 ? w : w * .5 | 0; c.fillRect(x - k, y, k * 2, 1); } } },
+    deco: (c, ys, r) => trees(c, ys, r, 30, (x, y, h) => { c.fillStyle = '#6b4038'; c.fillRect(x, y - 9, 2, 10); const k = 4 + (h - 9) / 3 | 0; for (const [o, u, col] of [[-4, 9, '#e98aa6'], [4, 9, '#e98aa6'], [0, 12, '#f7a8bd'], [-2, 13, '#ffd0da']]) disc(c, x + o, y - u, col === '#ffd0da' ? 2 : k - 1, col); }),
+    engine: (...a) => bullet(...a), legs: (...a) => bogies(...a),
+    dress(x, y) { for (const [o, w] of [[12, 3], [40, 2], [71, 4], [97, 2]]) box(x + o, y - 1, w, 1, '#f7a8bd'); } }
+];
+let TH = THEMES[0]; try { TH = THEMES.find(t => t.id === localStorage.getItem('game-center-theme')) || TH; } catch (e) { /* start with the first */ }
+const trees = (c, ys, r, n, one) => { for (let i = 0; i < n; i++) { const x = 8 + (r() * (T - 18) | 0); one(x, ys[x] + 3, 9 + (r() * 8 | 0)); } };
+const pine = (c, x, y, h, col) => { c.fillStyle = col; c.fillRect(x, y - 3, 1, 4); for (let j = 0; j < h; j++) { const w = Math.min(4, (j % 4) + (j / 5 | 0)); c.fillRect(x - w, y - 3 - h + j, w * 2 + 1, 1); } };
+
+const themeButton = $('#theme'), ghost = { t: 1, c: null };
+function wear() { // put the current theme on the page
+  for (const [k, v] of Object.entries(TH.css)) document.documentElement.style.setProperty('--' + k, v);
+  document.documentElement.style.colorScheme = TH.id === 'snow' ? 'light' : 'dark';
+  const [a, b, c] = TH.chip; // the button is a tiny picture of the current theme
+  themeButton.innerHTML = `<svg viewBox="0 0 8 8" aria-hidden="true"><path fill="${a}" d="M0 0h8v8H0z"/><path fill="${b}" d="M4 1h2v1h1v2H6v1H4V4H3V2h1z"/><path fill="${c}" d="M0 5h2V4h2v1h2v1h2v2H0z"/></svg>`;
+  const label = `Change theme. Now: ${TH.name}`; themeButton.setAttribute('aria-label', label); themeButton.title = label;
+}
+themeButton.onclick = () => {
+  if (!calm.matches) { ghost.c = sheet(W, H); ghost.c.getContext('2d').drawImage(view, 0, 0); ghost.t = 0; }
+  TH = THEMES[(THEMES.indexOf(TH) + 1) % THEMES.length]; puffs = []; try { localStorage.setItem('game-center-theme', TH.id); } catch (e) { /* not remembered */ }
+  wear(); paintLayers(); paintSky(); draw(); wake();
+};
+
+function paintSky() {
+  sky = sheet(W, H); const c = sky.getContext('2d'), bands = TH.bands, r = seeded(11);
+  const im = c.createImageData(W, H), rgb = bands.map(b => [1, 3, 5].map(i => parseInt(b.slice(i, i + 2), 16))), end = H - 20;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const v = Math.min(3.99, Math.max(0, (y / end) * 4.6 - .6)), k = v | 0, f = Math.max(0, Math.min(1, (v - k - .55) * 2.6));
+    const q = rgb[f > (BAYER[(y & 3) * 4 + (x & 3)] + .5) / 16 ? k + 1 : k], o = (y * W + x) * 4;
+    im.data[o] = q[0]; im.data[o + 1] = q[1]; im.data[o + 2] = q[2]; im.data[o + 3] = 255;
+  }
+  c.putImageData(im, 0, 0);
+  for (let i = 0; i < (TH.stars || 0) * W / 250; i++) { c.fillStyle = i % 5 ? '#ffffff' + (i % 2 ? '99' : '55') : TH.css.ink; c.fillRect(r() * W | 0, r() * (H - 50) | 0, 1, 1); }
+  const small = W < 200; TH.sun(c, Math.round(W * (small ? .84 : .8)), H - (small ? 67 : 62 - (TH.low || 0)), small ? 13 : 25);
+}
+function disc(c, x, y, r, col) { c.fillStyle = col; for (let j = -r; j <= r; j++) { const w = Math.round(Math.sqrt((r + .4) ** 2 - j * j)); c.fillRect(x - w, y + j, w * 2 + 1, 1); } }
+
+function paintLayers() {
+  const hill = (h, base, waves, col, top, extra) => {
+    const s = sheet(T, h), c = s.getContext('2d'), ys = [];
+    for (let x = 0; x < T; x++) { const y = Math.round(h - base - wave(x, waves)); ys.push(y); c.fillStyle = col; c.fillRect(x, y, 1, h - y); if (top) { c.fillStyle = top; c.fillRect(x, y, 1, 2); } }
+    extra?.(c, ys); return s;
+  };
+  const r = seeded(7), [far, mid, near] = TH.hills;
+  layers = [
+    { v: 1.5, s: hill(90, TH.extra ? 34 : 44, [[2, 9, 0], [5, 6, 1], [11, 3, 2]], far[0], far[1], TH.extra && (c => TH.extra(c, 90))) },
+    { v: 5, s: hill(80, 32, [[3, 6, 2], [7, 4, 0]], mid[0], mid[1]) },
+    { v: 14, s: hill(74, 18, [[2, 4, 1], [6, 3, 3]], near[0], near[1], (c, ys) => TH.deco(c, ys, r)) }
+  ];
+  const poles = sheet(T, 60), c = poles.getContext('2d'); c.fillStyle = TH.pole;
+  for (let x = 40; x < T; x += 160) { c.fillRect(x, 4, 2, 56); c.fillRect(x - 5, 8, 12, 1); c.fillRect(x - 5, 6, 1, 2); c.fillRect(x + 6, 6, 1, 2); }
+  layers.push({ v: 46, s: poles });
+}
+/* sign lettering: each glyph is 5 rows from top to bottom */
+const ROWS = { A: '010 101 111 101 101', B: '110 101 110 101 110', C: '011 100 100 100 011', D: '110 101 101 101 110', E: '111 100 110 100 111', F: '111 100 110 100 100', G: '0111 1000 1011 1001 0111', H: '101 101 111 101 101', I: '1 1 1 1 1', J: '001 001 001 101 010', K: '101 101 110 101 101', L: '100 100 100 100 111', M: '10001 11011 10101 10001 10001', N: '1001 1101 1011 1001 1001', O: '010 101 101 101 010', P: '110 101 110 100 100', Q: '0110 1001 1001 1010 0101', R: '110 101 110 101 101', S: '011 100 010 001 110', T: '111 010 010 010 010', U: '101 101 101 101 111', V: '101 101 101 101 010', W: '10001 10001 10101 11011 10001', X: '101 101 010 101 101', Y: '101 101 010 010 010', Z: '111 001 010 100 111',
+  0: '111 101 101 101 111', 1: '01 11 01 01 01', 2: '110 001 010 100 111', 3: '110 001 010 001 110', 4: '101 101 111 001 001', 5: '111 100 110 001 110', 6: '011 100 111 101 111', 7: '111 001 010 010 010', 8: '111 101 111 101 111', 9: '111 101 111 001 110', "'": '1 1 0 0 0', '-': '00 00 11 00 00', '!': '1 1 1 0 1', '?': '110 001 010 000 010', '&': '0100 1010 0101 1010 0101', ' ': '00 00 00 00 00' };
+function sign(name, col, gap = 2, max = 88) { // painted lettering, cut short if it runs out of room
+  const key = name + col + gap; if (signs[key]) return signs[key];
+  const s = sheet(116, 5), c = s.getContext('2d'); let w = 0; c.fillStyle = col;
+  for (const ch of name.toUpperCase().normalize('NFD')) {
+    const rows = ROWS[ch]?.split(' '); if (!rows) continue; if (w + rows[0].length > max) break;
+    rows.forEach((r, y) => [...r].forEach((b, x) => +b && c.fillRect(w + x, y, 1, 1))); w += rows[0].length + gap;
+  }
+  return signs[key] = { s, w: w - gap };
+}
+
+const mix = (a, b, k) => '#' + [1, 3, 5].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - k) + parseInt(b.slice(i, i + 2), 16) * k).toString(16).padStart(2, '0')).join('');
+function stamp(t, col) {
+  const key = 'icon' + t + col; if (signs[key]) return signs[key];
+  const s = sheet(7, 7), c = s.getContext('2d'); c.fillStyle = col; iconRows(t).forEach((r, y) => [...r].forEach((b, x) => b === '#' && c.fillRect(x, y, 1, 1))); return signs[key] = s;
+}
+
+/* ------------------------------------------------------------------ the train */
+const box = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
+const INK = '#26141d', IRON = '#4a2f3c', BRASS = '#ffd98a';
+function wheel(x, y, r, a, col = INK) {
+  disc(g, x, y, r, col); if (r > 5) disc(g, x, y, r - 2, IRON);
+  const dx = Math.round(Math.cos(a) * (r - 2)), dy = Math.round(Math.sin(a) * (r - 2)); g.fillStyle = r > 5 ? INK : '#8d6a78';
+  if (r > 5) for (let k = -r + 2; k <= r - 2; k++) { const q = k / (r - 2); g.fillRect(x + Math.round(dx * q), y + Math.round(dy * q), 1, 1); g.fillRect(x - Math.round(dy * q), y + Math.round(dx * q), 1, 1); }
+  else g.fillRect(x + Math.sign(dx) * 2, y + Math.sign(dy) * 2, 1, 1);
+  box(x, y, 1, 1, BRASS);
+}
+const bogies = (x, b, a) => { for (const o of [12, 24, 91, 103]) wheel(x + o, b - 5, 4, a); box(x + 8, b - 8, 21, 2, IRON); box(x + 87, b - 8, 21, 2, IRON); };
+function carriage(x, b, s, t, a) {
+  const [body, shade, trim] = s.paint, y = b - 54, [roof, lit] = TH.roof; TH.legs(x, b, a, t);
+  box(x - GAP, b - 13, CAR + GAP, 2, TH.under); box(x + 2, b - 12, CAR - 4, 3, TH.under);
+  box(x + 4, y, CAR - 8, 2, roof); box(x + 1, y + 2, CAR - 2, 4, roof); box(x + 6, y + 2, CAR - 12, 1, lit);
+  box(x, y + 6, CAR, 36, body); box(x, y + 34, CAR, 8, shade); box(x, y + 6, CAR, 1, shade); box(x, y + 26, CAR, 1, trim);
+  for (const o of [2, CAR - 12]) { box(x + o, y + 8, 10, 27, shade); box(x + o + 2, y + 10, 6, 10, BRASS); box(x + o + (o > 9 ? 1 : 8), y + 23, 1, 2, trim); }
+  for (let i = 0; i < 5; i++) {
+    const wx = x + 15 + i * 18, wy = y + 8; box(wx - 1, wy, 16, 18, shade);
+    g.save(); g.beginPath(); g.rect(wx, wy + 1, 14, 16); g.clip();
+    if (s.inside) s.inside((q, w, e, h, c) => box(wx + q, wy + 1 + w, e, h, c), i, t); else { box(wx, wy + 1, 14, 16, BRASS); box(wx, wy + 1, 14, 4, trim); box(wx, wy + 13, 14, 4, shade); }
+    g.restore();
+  }
+  const n = sign(s.name, trim); g.drawImage(n.s, x + Math.round((CAR - n.w) / 2), y + 28);
+  let px = x + Math.round((CAR - s.tags.length * 12 + 5) / 2); // tags: quiet little icons along the bottom edge
+  for (const t of s.tags) { g.drawImage(stamp(t, mix(shade, trim, .42)), px, y + 35); px += 12; }
+  TH.dress?.(x, y, t);
+}
+function wagon(x, b, t, a, empty) {
+  TH.legs(x, b, a, t); box(x - GAP, b - 13, CAR + GAP, 2, TH.under); box(x, b - 17, CAR, 6, '#8a5a34'); box(x, b - 12, CAR, 1, '#5e3a22');
+  for (let i = 6; i < CAR; i += 15) box(x + i, b - 17, 1, 5, '#5e3a22');
+  if (empty) return;
+  const k = rolling && t % 5 < .4 ? (t * 16 | 0) % 2 : 0, y = b - 45 - k; // whatever is under there gives a small kick
+  box(x + 32, y + 2, 52, 26 + k, '#fff0c2'); box(x + 36, y, 32, 2, '#fff0c2'); box(x + 28, b - 23, 60, 6, '#fff0c2');
+  for (const [o, h] of [[38, 20], [52, 24], [66, 17], [77, 22]]) box(x + o, b - 17 - h, 2, h, '#e8c98a');
+  box(x + 28, b - 31, 60, 2, '#c2263f'); box(x + 57, y + 1, 2, 27 + k, '#c2263f');
+  for (let i = 0; i < 60; i += 6) box(x + 28 + i, b - 18, 3, 1, '#8a5a34');
+}
+function steam(x, b, a) { // x is the right-hand end, coupled to the first carriage
+  const e = x - 104;
+  box(e + 68, b - 13, 36, 2, INK);                                             // tender
+  for (const o of [76, 92]) wheel(e + o, b - 5, 4, a);
+  box(e + 69, b - 31, 31, 21, INK); box(e + 69, b - 29, 31, 1, BRASS); box(e + 72, b - 35, 25, 4, IRON); box(e + 76, b - 37, 14, 2, IRON);
+  box(e + 6, b - 14, 62, 4, '#c2263f');                                        // frame
+  box(e + 8, b - 33, 38, 19, INK); box(e + 6, b - 31, 2, 15, IRON); box(e + 8, b - 31, 38, 2, IRON); for (const o of [18, 31]) box(e + o, b - 33, 1, 19, BRASS);
+  box(e + 11, b - 43, 6, 10, INK); box(e + 9, b - 46, 10, 3, INK); box(e + 9, b - 44, 10, 1, '#c2263f');
+  box(e + 24, b - 38, 6, 5, BRASS); box(e + 25, b - 39, 4, 1, BRASS); box(e + 37, b - 37, 3, 4, IRON);
+  box(e + 46, b - 44, 20, 32, INK); box(e + 43, b - 47, 26, 3, '#c2263f'); box(e + 50, b - 40, 11, 10, BRASS); box(e + 54, b - 36, 4, 6, INK); box(e + 53, b - 38, 6, 2, INK);
+  box(e + 3, b - 37, 4, 4, BRASS);                                             // lamp
+  for (let i = 0; i < 6; i++) box(e + 5 - i, b - 9 + i, 5 + i, 1, '#c2263f');  // cowcatcher
+  wheel(e + 15, b - 5, 4, a); for (const o of [29, 44, 59]) wheel(e + o, b - 8, 7, a * .6);
+  const rx = Math.round(Math.cos(a * .6) * 4), ry = Math.round(Math.sin(a * .6) * 4); box(e + 28 + rx, b - 9 + ry, 33, 2, BRASS);
+  return [e + 14, b - 47];
+}
+
+function thrusters(x, b, a, t) { // no rails up here: blue jets hold everything up
+  for (const o of [16, 90]) { const f = 3 + ((t * 14 + o) % 3 | 0); box(x + o, b - 9, 10, 3, '#8d80b8'); box(x + o + 1, b - 6, 8, 2, '#7fe3ff'); box(x + o + 2, b - 4, 6, f - 2, '#3f9fe0'); box(x + o + 3, b - 6, 4, 2, '#ffffff'); }
+}
+function rocket(x, b, a, t) {
+  const e = x - 104, m = b - 28, f = (t * 16 | 0) % 3, w = '#f6ecff', sh = '#b9abd9', red = '#d8433f', dk = '#93263a';
+  box(e + 90, b - 13, 16, 2, TH.under); box(e + 94, m - 1, 2, b - 12 - m, TH.under);
+  box(e + 90, m - 5, 8 + f, 10, '#ff8a3d'); box(e + 90, m - 3, 5 + f, 6, '#ffe08a');                  // main engine
+  box(e + 84, m - 7, 6, 14, '#5d5088'); box(e + 84, m - 7, 6, 2, '#8d80b8');
+  for (let i = 0; i < 12; i++) { box(e + 66 + i, m - 14 - i, 18 - i, 1, red); box(e + 66 + i, m + 13 + i, 18 - i, 1, dk); }
+  for (let i = 0; i < 26; i++) { const h = Math.round(14 * Math.sqrt((i + 1) / 26)); box(e + i, m - h, 1, h * 2, red); box(e + i, m + Math.round(h * .45), 1, Math.round(h * .55), dk); }
+  box(e + 26, m - 14, 58, 28, w); box(e + 26, m + 7, 58, 7, sh); box(e + 26, m - 14, 2, 28, sh); box(e + 72, m - 14, 4, 28, red); box(e + 72, m + 7, 4, 7, dk);
+  disc(g, e + 40, m - 2, 7, '#5d5088'); disc(g, e + 40, m - 2, 5, '#7fd0f0'); disc(g, e + 40, m, 3, w); box(e + 38, m - 1, 5, 2, INK); box(e + 37, m - 6, 3, 1, '#ffffff'); // pilot
+  disc(g, e + 59, m - 2, 4, '#5d5088'); disc(g, e + 59, m - 2, 2, '#ffd98a');
+  for (const o of [32, 62]) { box(e + o, m + 14, 8, 3, '#8d80b8'); box(e + o + 1, m + 17, 6, 3 + f, '#7fe3ff'); box(e + o + 2, m + 17, 4, 2, '#ffffff'); }
+}
+function bullet(x, b, a) {
+  const e = x - 104, w = '#fffaf5', sh = '#e6d3da', pink = '#e2566f', glass = '#3b2140';
+  for (const o of [40, 52, 80, 92]) wheel(e + o, b - 5, 4, a);
+  box(e + 96, b - 13, 10, 2, TH.under);
+  for (let i = 0; i < 48; i++) { // the long nose
+    const h = Math.round(4 + 30 * ((i + 1) / 48) ** .62), y = b - 10 - h; box(e + i, y, 1, h, w); box(e + i, b - 13, 1, 3, sh);
+    if (i > 24 && i < 42) box(e + i, y + 2, 1, Math.min(8, i - 23), glass); if (i > 5) box(e + i, b - 19, 1, 3, pink);
+  }
+  box(e + 48, b - 44, 54, 34, w); box(e + 50, b - 45, 50, 1, sh); box(e + 48, b - 13, 54, 3, sh); box(e + 48, b - 19, 54, 3, pink); box(e + 6, b - 10, 94, 2, '#5b3350');
+  box(e + 50, b - 36, 9, 17, sh); box(e + 52, b - 34, 5, 8, glass); for (let i = 0; i < 4; i++) { box(e + 63 + i * 9, b - 34, 6, 8, glass); box(e + 63 + i * 9, b - 34, 2, 2, '#8a6a94'); }
+  box(e + 7, b - 17, 4, 2, BRASS);
+}
+
+/* ------------------------------------------------------------------ one frame */
+let far = 0, spin = 0, speed = rolling ? 1 : 0, clock = 0, arrive = rolling ? 1 : 0, puffs = [], nextPuff = 0;
+function draw() {
+  if (!sky) return;
+  const b = H - 5; g.drawImage(sky, 0, 0);
+  layers.forEach((l, i) => { const o = Math.round(far * l.v + train.scrollLeft / P * l.v * -.004) % T, top = b + 2 - l.s.height; for (let x = (o + T) % T - T; x < W; x += T) g.drawImage(l.s, x, top); });
+  box(0, b - 3, W, 8, TH.ground[0]); box(0, b + 1, W, 1, TH.ground[1]);               // embankment and rail
+  for (let x = Math.round(far * 60) % 8 - 8; x < W; x += 8) box(x, b + 2, 4, 2, TH.ground[2]);
+  const bob = k => TH.id === 'space' ? Math.round(Math.sin(clock * 1.6 + k * .9) * 1.4) + 2 : speed > .3 && (clock * 5 + k * 1.7) % 4 < .35 ? 1 : 0;
+  const x0 = Math.round((W - CAR) / 2 - train.scrollLeft / P + (1 - (1 - arrive) ** 4) * (W * .6 + 150)), a = -spin;
+  puffs.forEach(p => disc(g, Math.round(p.x + x0), Math.round(p.y + b), Math.round(p.r), TH.puff[p.age > 1.6 ? 1 : 0]));
+  const top = TH.engine(x0 - GAP, b - bob(0), a, clock); draw.top = TH.puff && [top[0] - x0, top[1] - b];
+  stops.forEach((s, i) => { const x = x0 + i * (CAR + GAP); if (x > W || x + CAR < -GAP) return; s.next ? wagon(x, b - bob(i + 1), clock, a, s.empty) : carriage(x, b - bob(i + 1), s, clock, a); });
+  const f = TH.fall; if (f) for (let i = 0, n = f.n * W / 250; i < n; i++) { // snow or petals
+    const v = .6 + (i % 4) * .25, x = (i * 73.7 + clock * f.vx * v * (.4 + speed) + Math.sin(clock + i) * 4) % (W + 6) - 3, y = (i * 41.3 + clock * f.vy * v) % H, big = i % f.big === 0; box(x | 0, y | 0, big ? 2 : 1, big && i % 2 ? 2 : 1, f.col2 && i % 3 ? f.col2 : f.col); }
+  if (ghost.t < 1 && ghost.c.width === W && ghost.c.height === H) { // the old theme dissolves, pixel by pixel
+    const c = ghost.c.getContext('2d'); for (let k = 0; k < 16; k++) if (BAYER[k] < ghost.t * 16) { if (ghost.c['k' + k]) continue; ghost.c['k' + k] = 1; const d = sheet(4, 4), q = d.getContext('2d'); q.fillRect(k & 3, k >> 2, 1, 1); c.globalCompositeOperation = 'destination-out'; c.fillStyle = c.createPattern(d, 'repeat'); c.fillRect(0, 0, W, H); }
+    g.drawImage(ghost.c, 0, 0); }
+}
+let last = 0, frame = 0;
+function tick(now) {
+  frame = 0; const dt = Math.min(.05, (now - last) / 1000);
+  if (now - last > 30) {
+    last = now; speed += ((rolling ? 1 : 0) - speed) * Math.min(1, dt * 2.2); if (!rolling && speed < .01) speed = 0;
+    far += dt * speed; spin += dt * speed * 9; clock += dt; arrive = Math.max(0, arrive - dt / 1.8); ghost.t = Math.min(1, ghost.t + dt * 2);
+    if ((nextPuff -= dt * speed) < 0 && draw.top) { nextPuff = .34; puffs.push({ x: draw.top[0], y: draw.top[1], r: 2, age: 0 }); }
+    puffs = puffs.filter(p => { p.age += dt; p.x += dt * (6 + 34 * speed); p.y -= dt * 9 / (1 + p.age); p.r = p.age < .8 ? 2 + p.age * 4 : 5.2 - (p.age - .8) * 2.6; return p.r > .6; });
+    draw();
+  }
+  if (rolling || speed || puffs.length || arrive || ghost.t < 1) wake();
+}
+function wake() { if (!frame && !document.hidden) frame = requestAnimationFrame(tick); }
+document.addEventListener('visibilitychange', wake);
+
+function size() {
+  const w = innerWidth, h = innerHeight, i = Math.max(0, at), n = w < 700 ? Math.max(2, Math.floor(w / 122)) : h > w ? Math.floor(w / 175) : Math.max(3, Math.round(Math.min(w / 300, h / 180)));
+  P = n; document.documentElement.style.setProperty('--px', P + 'px');
+  const r = scene.getBoundingClientRect(), nw = Math.ceil(r.width / P), nh = Math.ceil(r.height / P);
+  if (nw !== W || nh !== H) { W = view.width = nw; H = view.height = nh; view.style.cssText = `width:${W * P}px;height:${H * P}px;inset:auto auto 0 0`; paintSky(); }
+  if (Math.abs(train.scrollLeft - i * step()) > 2) go(i, true); draw();
+}
+wear(); paintLayers(); brakeLabel(); find(true); show(Math.max(0, fromHash())); size(); started = true;
+const ro = new ResizeObserver(size); ro.observe(scene);
+wake();
+}
+</script>
+</body>
+</html>
