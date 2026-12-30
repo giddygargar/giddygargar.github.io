@@ -192,6 +192,8 @@ dialog{border:0;padding:0;border-radius:18px;background:var(--bg);color:var(--in
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
 [data-k=how]+[data-k=mute].link{margin-left:16px}
+.slip{margin:0 0 24px;padding:14px 16px;width:fit-content;max-width:100%;border-radius:12px;background:var(--soft);font-family:inherit;font-size:15px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;user-select:all;-webkit-user-select:all}.pal{display:flex;align-items:center;gap:14px;margin:12px 0}.pal .face{width:60px;height:60px;flex:none}
+.hint+.slip{margin-top:10px}.sheet .pal~.hint{margin:8px 0 12px}
 
 /* ---------- the dollhouse ---------- */
 :root{--map:light-dark(#1d0f1c,#fff);--wood:light-dark(#8a5633,#a8734a);--wood2:light-dark(#43261a,#20120c);--wood3:light-dark(#b07c50,#cf9d6d);--plate:light-dark(#f3eef6,#e6deec)}
@@ -1077,8 +1079,8 @@ const Story = (() => {
   const { PEOPLE, SLOT, portrait, WEAPONS, VENUES, TITLES, MOTIVES, TARGET, MEDALS, COST, NIGHTS, AFTER, ENDLESS, FULL, TWISTS, RARE, PERKS, RANKS, DETECTIVES, UPGRADES, UI } = Data;
   const { rngOf, pick, shuffle, range, weighted, BLOCKS, ROOMS } = Engine;
   const $ = s => document.querySelector(s), KEY = 'last-alibi-v2', ABC = 'ABCDEFGHIJ', LONG = 1200, GEN = 5, W0 = 100; // in dialogs, ids from W0 up are weapons
-  const fresh = () => ({ v: 2, clk: 21, lv: 0, life: 0, pts: 0, up: {}, det: 'vale', best: { night: null, nights: {}, endless: 0, old: 0, times: {} }, stats: { solved: 0, wrong: 0, gold: 0, silver: 0, bronze: 0, nights: 0, wins: 0, time: 0 }, daily: {}, weekly: {}, log: [], seen: 0, act: null, run: null, side: null });
-  let S = fresh(), view = 'home', G = null, gKey = '', sel = null, selW = null, probe = null, glow = null, tall = false, undo = [], flash = null, flashT = 0, bad = [], sheet = null, A = {}, codeErr = '', copied = '';
+  const fresh = () => ({ v: 2, clk: 21, lv: 0, life: 0, pts: 0, up: {}, det: 'vale', best: { night: null, nights: {}, endless: 0, old: 0, times: {} }, stats: { solved: 0, wrong: 0, gold: 0, silver: 0, bronze: 0, nights: 0, wins: 0, time: 0 }, daily: {}, weekly: {}, codes: [], log: [], seen: 0, act: null, run: null, side: null });
+  let S = fresh(), view = 'home', G = null, gKey = '', sel = null, selW = null, probe = null, glow = null, tall = false, undo = [], flash = null, flashT = 0, bad = [], sheet = null, A = {}, codeErr = '', copied = '', invite = null;
 
   const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* storage blocked: the game still runs */ } };
   const save = () => { keep(); changed(); };
@@ -1096,6 +1098,26 @@ const Story = (() => {
   const code = c => `${c.N}${c.hard ? 'H' : ''}${c.liar ? 'L' : ''}-${c.seed}`;
   const readCode = t => { const m = /^(10|[5-9])(H?)(L?)-?([A-Z0-9]{5})$/.exec(t.trim().toUpperCase().replace(/\s/g, '')); return m && { N: +m[1], hard: m[2] ? 1 : 0, liar: m[3] ? 1 : 0, seed: m[4] }; };
   const up = k => S.up[k] || 0; // levels bought of a lasting upgrade; they only count during a night or Endless
+  const upIn = (r, k) => r.up ? r.up[k] || 0 : up(k), rankIn = r => r.rk ?? rank(); // a night keeps the upgrades and rank it began with, so its code stays true
+  /* A night's code holds everything that makes two runs equal: Q-K7M2P-4XB9 is the kind of night, the seed, then who plays it (detective,
+     upgrades and rank) with a check against typing mistakes. GEN is part of the check, so codes from before a change to the cases are refused. */
+  const NIGHT = 'QDBL', SITE = 'https://giddygargar.github.io/last-alibi/', KITS = Object.entries(UPGRADES).map(([k, u]) => [k, u.cost.length + 1]), CHECK = 85;
+  const tested = (lv, seed, n) => Math.floor(rngOf(`night${GEN}${lv}${seed}${n}`)() * CHECK);
+  function nightCode(r) {
+    if (r.mode !== 'night' || !r.up) return ''; // a night begun before codes existed
+    let n = DETECTIVES.findIndex(d => d.id === r.det) * RANKS.length + r.rk; for (const [k, m] of KITS) n = n * m + (r.up[k] || 0);
+    let t = '', v = n * CHECK + tested(r.lv, r.seed, n); for (let i = 0; i < 4; i++) { t = LETTERS[v % 32] + t; v = v / 32 | 0; }
+    return `${NIGHT[r.lv]}-${r.seed}-${t}`;
+  }
+  function readNight(text) { // finds the code in a link or a whole pasted result too
+    const s = text.toUpperCase(), bare = /^([QDBL])([A-Z2-9]{5})([A-Z2-9]{4})$/.exec(s.replace(/[\s-]/g, ''));
+    for (const [, q, seed, t] of [...(bare ? [bare] : []), ...s.matchAll(/(?:^|[^A-Z0-9])([QDBL])-([A-Z2-9]{5})-([A-Z2-9]{4})/g)]) {
+      const v = [...t].reduce((a, c) => a * 32 + LETTERS.indexOf(c), 0), lv = NIGHT.indexOf(q); let n = Math.floor(v / CHECK); if ([...seed + t].some(c => !LETTERS.includes(c)) || tested(lv, seed, n) !== v % CHECK) continue;
+      const up = {}; for (const [k, m] of [...KITS].reverse()) { up[k] = n % m; n = Math.floor(n / m); }
+      const det = DETECTIVES[Math.floor(n / RANKS.length)]; if (det) return { lv, seed, up, rk: n % RANKS.length, det: det.id };
+    }
+    return null;
+  }
   const level = c => c.N + (c.hard ? 'H' + (c.liar ? 'L' : '') : ''), sized = c => `${c.N}x${c.N}${c.hard ? ' tricky' : ''}`; // best times are kept per level
   const target = c => TARGET[level(c)], medalOf = (c, t) => MEDALS.find(m => t <= target(c) * m[2]);
 
@@ -1176,7 +1198,7 @@ const Story = (() => {
   function openCase(r, cs) {
     r.cs = cs; r.gen = GEN; r.tw = r.next || null; r.next = null; r.kit = r.tw === 'bare' ? {} : { ...r.perks }; if (r.kit.envelope && (r.n - r.kit.envelope + 1) % 2) delete r.kit.envelope; r.phase = 'case'; r.wrong = 0; r.hunch = null; r.use = { question: 1, hound: 1, bell: 1, map: 2 }; r.log = [];
     r.b = { pos: Array(cs.N).fill(null), x: [], notes: {}, arms: Array(ROOMS[cs.N]).fill(null), an: {}, lock: [], cut: [], t: 0, found: [], mem: {}, bird: null, undone: 0, helped: 0 };
-    calm(); tall = false; undo = []; flash = null; load(); save();
+    calm(); tall = false; undo = []; flash = null; copied = ''; load(); save();
   }
   const calm = () => { sel = selW = probe = glow = null; bad = []; };
 
@@ -1184,8 +1206,10 @@ const Story = (() => {
   const plan = r => NIGHTS[r.lv || 0], hold = r => r.mode === 'night' ? plan(r).hold : 4; // tonight's plan, and how many perks fit
   function caseAt(r, n) { const list = r.mode === 'night' ? plan(r).list : ENDLESS, [N, liar, hard] = list[n] || AFTER[(n - list.length) % AFTER.length]; return { N, liar: liar || 0, hard: hard || 0, seed: seedFrom(r.seed + '/' + n) }; }
   const ahead = r => { if (r.mode === 'endless' || (r.mode === 'night' && r.n + 1 < plan(r).list.length)) prepare([caseAt(r, r.n + 1)]); }; // built while the current case is played
-  function newRun(what) { // 'endless', or 'night-2' for the third kind of night
-    const [mode, lv] = what.split('-'), d = detective(), r = { mode, lv: +lv || 0, det: d.id, seed: seed5(), n: 0, left: (mode === 'night' ? NIGHTS[+lv || 0].min * 60 : 900) - (d.less || 0) + 20 * up('early'), hints: up('notebook'), look: up('look'), perks: { ...d.perks }, rep: 0, rank0: rank(), at: Date.now(), done: [] };
+  const startClock = (mode, lv, det, early) => (mode === 'night' ? NIGHTS[lv].min * 60 : 900) - (det.less || 0) + 20 * early;
+  function newRun(what, from) { // 'endless', or 'night-2' for the third kind of night. from: a friend's night, played with the friend's detective, upgrades and rank
+    const [mode, lv] = what.split('-'), d = detective(from?.det), U = from?.up || { ...S.up }, has = k => U[k] || 0, r = { mode, lv: +lv || 0, det: d.id, seed: from?.seed || seed5(), n: 0, left: startClock(mode, +lv || 0, d, has('early')), hints: has('notebook'), look: has('look'), asked: 0, slips: 0, perks: { ...d.perks }, rep: 0, rank0: rank(), at: Date.now(), done: [] };
+    if (mode === 'night') { r.up = U; r.rk = from ? from.rk : rank(); if (from) r.friend = 1; if (S.codes.includes(r.seed)) r.again = 1; else S.codes = [...S.codes, r.seed].slice(-200); } // a night played twice earns nothing the second time
     S.run = r; S.act = 'run'; S.stats.nights++; openCase(r, caseAt(r, 0)); view = 'play'; ahead(r);
   }
   function sideCase(mode, cs) { S.side = { mode, det: 'vale', seed: cs.seed, n: 0, left: null, perks: {}, rep: 0, rank0: rank(), at: Date.now(), done: [], date: mode === 'weekly' ? monday() : day() }; S.act = 'side'; openCase(S.side, cs); view = 'play'; }
@@ -1203,20 +1227,21 @@ const Story = (() => {
   function gain(r, s, why) { if (r.left == null) return; const n = r.mode === 'endless' ? Math.max(0, Math.min(s, FULL - r.left)) : s; if (n < s) r.full = 1; if (n < 1) return; r.left += n; r.log.push([n, why]); }
   function dawn(r) { r.left = 0; r.phase = 'over'; r.won = 0; sheet = null; view = 'over'; sfx('dawn'); if (r.mode === 'endless') S.best.endless = Math.max(S.best.endless, r.n); else score(r); }
   const bestNight = lv => lv ? S.best.nights[lv] : S.best.night;
-  function score(r) { const o = bestNight(r.lv), n = { n: r.n, left: r.won ? r.left : 0 }; r.record = r.n && (!o || n.n > o.n || (n.n === o.n && n.left > o.left)); if (r.record) r.lv ? S.best.nights[r.lv] = n : S.best.night = n; }
+  function score(r) { if (r.friend) return; const o = bestNight(r.lv), n = { n: r.n, left: r.won ? r.left : 0 }; r.record = r.n && (!o || n.n > o.n || (n.n === o.n && n.left > o.left)); if (r.record) r.lv ? S.best.nights[r.lv] = n : S.best.night = n; }
 
   function offer(r, had = []) {
-    const out = [], free = k => !r.perks[k] && !had.includes(k) && !out.includes(k) && (PERKS[k].r || 0) <= rank(), want = 3 + (detective(r.det).wide || 0);
+    const q = rngOf(`${r.seed}/perks/${r.n}/${r.picks}/${had.length ? 1 : 0}`), row = shuffle(q, Object.keys(PERKS)); // from the seed, so everyone on the same night is offered the same
+    const out = [], free = k => !r.perks[k] && !had.includes(k) && !out.includes(k) && (PERKS[k].r || 0) <= rankIn(r), want = 3 + (detective(r.det).wide || 0);
     while (out.length < want) {
       const tiers = Object.keys(RARE).filter(t => Object.keys(PERKS).some(k => PERKS[k].rarity === t && free(k))); if (!tiers.length) break;
-      const t = weighted(Math.random, tiers, t => RARE[t][1]); out.push(pick(Math.random, Object.keys(PERKS).filter(k => PERKS[k].rarity === t && free(k))));
+      const t = weighted(q, tiers, t => RARE[t][1]); out.push(row.find(k => PERKS[k].rarity === t && free(k)));
     }
     return out;
   }
   function takePerk(r, k) { if (k === 'coffee') gain(r, 120, PERKS[k].name); else r.perks[k] = k === 'envelope' ? r.n + 1 : 1; } // the envelope remembers its first case, then skips every other one
   function nextPick(r, n) { r.swap = null; r.picks = n; r.offer = n ? offer(r) : []; if (!r.offer.length) r.picks = 0; }
   function twistPair(r) { // one mild rule and one hard one, never the rule just played
-    const from = hard => pick(Math.random, Object.keys(TWISTS).filter(k => !TWISTS[k].hard === !hard && k !== r.tw && (k !== 'bare' || Object.keys(r.perks).length > 1)));
+    const row = shuffle(rngOf(`${r.seed}/twists/${r.n}`), Object.keys(TWISTS)), from = hard => row.find(k => !TWISTS[k].hard === !hard && k !== r.tw && (k !== 'bare' || Object.keys(r.perks).length > 1));
     return r.n > 1 ? [from(0), from(1)] : null;
   }
 
@@ -1231,7 +1256,7 @@ const Story = (() => {
     r.n++; r.done.push({ N: c.N, L: c.liar, H: c.hard || 0, t, m: m?.[0] || '' });
     if (side) { r.phase = 'over'; r.won = 1; view = 'over'; return save(); }
     if (r.mode === 'endless') { gain(r, Math.round(target(c) * Math.max(.5, 1 - r.n * .05)), 'Case solved'); S.best.endless = Math.max(S.best.endless, r.n); }
-    if (m && r.tw !== 'quiet') gain(r, Math.round((m[r.mode === 'endless' ? 4 : 3] + 5 * up('medal')) * (K.memory ? 1.5 : 1)), `${m[1]} medal`);
+    if (m && r.tw !== 'quiet') gain(r, Math.round((m[r.mode === 'endless' ? 4 : 3] + 5 * upIn(r, 'medal')) * (K.memory ? 1.5 : 1)), `${m[1]} medal`);
     if (K.bird && b.bird) gain(r, 20, 'Early bird');
     if (K.tidy && b.undone < 4) gain(r, 20, 'Tidy desk');
     if (K.owl && !b.helped) gain(r, 30, 'Night owl');
@@ -1239,16 +1264,16 @@ const Story = (() => {
     if (r.hunch != null) { if (r.hunch === G.killer) gain(r, 90, 'Your hunch was right'); else { r.left -= 90; r.missed = 1; r.log.push([-90, 'Your hunch was wrong']); } }
     if (r.left <= 0) { dawn(r); return save(); }
     r.missed = 0;
-    if (r.mode === 'night' && r.n === plan(r).list.length) { const prize = 50 + 25 * r.lv; r.won = 1; r.phase = 'over'; st.wins++; r.rep += prize; S.life += prize; S.pts += prize; if (NIGHTS[r.lv + 1] && S.lv <= r.lv) S.lv = r.opened = r.lv + 1; score(r); view = 'over'; return save(); }
+    if (r.mode === 'night' && r.n === plan(r).list.length) { const prize = r.again ? 0 : 50 + 25 * r.lv; r.won = 1; r.phase = 'over'; st.wins++; r.rep += prize; S.life += prize; S.pts += prize; if (!r.friend && NIGHTS[r.lv + 1] && S.lv <= r.lv) S.lv = r.opened = r.lv + 1; score(r); view = 'over'; return save(); }
     nextPick(r, (r.n % 2 ? 0 : 1) + (TWISTS[r.tw]?.hard ? 1 : 0)); r.twists = twistPair(r); r.phase = 'perk'; view = 'perk'; save();
   }
   const trim = o => { const k = Object.keys(o).sort(); while (k.length > 40) delete o[k.shift()]; };
   const scene = b => { const v = b.pos[V()], R0 = v == null ? null : G.room[v]; return { R: R0, w: R0 == null ? -1 : b.arms.indexOf(R0) }; }; // the murder room and weapon, as the player has them
-  const wrongCost = r => r.tw === 'once' ? 300 : (r.kit.skin ? 60 : COST.wrong) - (r.left == null ? 0 : 15 * up('fame'));
+  const wrongCost = r => r.tw === 'once' ? 300 : (r.kit.skin ? 60 : COST.wrong) - (r.left == null ? 0 : 15 * upIn(r, 'fame'));
   function accuse() {
     const r = R(), at = scene(r.b), room = G.room[G.pos[V()]]; sheet = null;
     if (A.who === G.killer && at.R === room && G.arms[at.w] === room) return solve();
-    r.wrong++; S.stats.wrong++; const c = wrongCost(r); if (spend(r, c)) say(`That story doesn’t hold up. That cost ${clock(c)}.`, 1); save();
+    r.wrong++; r.slips = (r.slips || 0) + 1; S.stats.wrong++; const c = wrongCost(r); if (spend(r, c)) say(`That story doesn’t hold up. That cost ${clock(c)}.`, 1); save();
   }
 
   /* ---------- board ---------- */
@@ -1308,9 +1333,10 @@ const Story = (() => {
   const known = () => [...G.all.filter((_, i) => !sealed(i)), ...R().b.found];
   const check = c => Engine.evaluate(G, c, R().b.pos, R().b.arms);
 
+  const asked = r => { r.asked = (r.asked || 0) + 1; }; // checks, reveals and hints over the whole run
   function hint() { // point at the next link in the chain
     const r = R(), b = r.b, wrongP = b.pos.findIndex((p, i) => p != null && p !== G.pos[i]), wrongW = b.arms.findIndex((p, w) => p != null && p !== G.arms[w]);
-    if (small(r)) { if (!spend(r, COST.hint)) return; } else if (r.hints > 0) r.hints--; else return;
+    if (!small(r) && !(r.hints > 0)) return; asked(r); if (small(r)) { if (!spend(r, COST.hint)) return; } else r.hints--;
     if (wrongP >= 0) { glow = { who: wrongP, cells: [b.pos[wrongP]] }; return say(`${Who(wrongP)} doesn’t belong there. Read the clues in red again.`, 1); }
     if (wrongW >= 0) { glow = { w: wrongW, cells: [] }; return say(`The ${arm(wrongW)} is in the wrong room. Read the clues in red again.`, 1); }
     const open = p => typeof p === 'string' ? b.arms[+p.slice(1)] == null : b.pos[p] == null, at = G.chain.findIndex(q => q.set?.some(open)); if (at < 0) return say('Everything is placed. Make your accusation.');
@@ -1476,13 +1502,13 @@ const Story = (() => {
   function doCheck() {
     const r = R(), b = r.b, w = []; b.pos.forEach((p, i) => { if (p != null && p !== G.pos[i]) w.push(i); }); b.arms.forEach((p, q) => { if (p != null && p !== G.arms[q]) w.push('a' + q); });
     if (b.pos.every(p => p == null) && b.arms.every(p => p == null)) return say('Place someone first, then check.');
-    const c = checkCost(r); if (c) b.asks = (b.asks || 0) + 1; else r.use.map--; b.helped = 1; if (!spend(r, c)) return;
+    asked(r);    const c = checkCost(r); if (c) b.asks = (b.asks || 0) + 1; else r.use.map--; b.helped = 1; if (!spend(r, c)) return;
     bad = w; say(w.length ? `${plural(w.length, 'thing')} on your map ${w.length === 1 ? 'is' : 'are'} wrong, shown in red.` : 'Everything so far is right.', w.length);
   }
   function doReveal() {
-    const r = R(), b = r.b, i = sel !== null && b.pos[sel] !== G.pos[sel] ? sel : pick(Math.random, range(G.N).filter(i => b.pos[i] !== G.pos[i]));
+    const r = R(), b = r.b, i = sel !== null && b.pos[sel] !== G.pos[sel] ? sel : shuffle(rngOf('reveal' + code(r.cs)), range(G.N)).find(i => b.pos[i] !== G.pos[i]);
     if (i === undefined) return say('Everyone is already in the right place.');
-    const cost = revealCost(r); b.helped = 1; b.asks = (b.asks || 0) + 1; if (!spend(r, cost)) return; drop(b, i, G.pos[i]); b.lock.push(i); if (b.bird === null) b.bird = 0; undo = []; bad = []; sel = null; say(`${Who(i)} was right here.`);
+    asked(r); const cost = revealCost(r); b.helped = 1; b.asks = (b.asks || 0) + 1; if (!spend(r, cost)) return; drop(b, i, G.pos[i]); b.lock.push(i); if (b.bird === null) b.bird = 0; undo = []; bad = []; sel = null; say(`${Who(i)} was right here.`);
   }
 
   /* ---------- between cases ---------- */
@@ -1521,12 +1547,16 @@ const Story = (() => {
     load(); const r = R(), c = caseAt(r, r.n), fast = Math.round((pace({ ...r, tw: null }) - 1) * 100); $('#app').className = ''; prepare([c]);
     put('#app', `${solvedBand(r)}${bonus(r, fast ? `Until dawn, now ${fast}% faster` : 'Until dawn')}<main class="wrap"><div id="choose">${choose(r, c)}</div>${track(r)}${vital()}${owned(r)}<details><summary>See how it fit together</summary>${replay()}${answer()}</details></main>`);
   }
+  function nightText(r) { // the result of a night as plain text for a chat
+    const total = plan(r).list.length, k = nightCode(r), row = range(total).map(i => r.done[i] ? { gold: '🥇', silver: '🥈', bronze: '🥉' }[r.done[i].m] || '▫️' : i === r.n && !r.missed ? '💀' : '⬛').join('');
+    return `🕵️ Last Alibi\n🌙 ${plan(r).name}\n\n${row}\n\n${r.won ? '🌅' : '☠️'} ${r.n}/${total} ⏳ ${clock(r.left)}\n🔍 ${r.asked || 0} ❌ ${r.slips || 0}\n\n${k ? `🔑 ${k}\n${SITE}?n=${k}` : SITE}`;
+  }
   function drawOver() {
     load(); const r = R(), side = S.act === 'side', up = rank() > r.rank0, w = G.arms.indexOf(G.room[G.pos[V()]]), ok = r.won; $('#app').className = '';
     const lost = `<section class="closed lost"><div class="wrap"><div class="pair">${portrait(G.people[G.killer], G.killer)}</div><div><h1>Dawn breaks</h1><p>${r.missed ? 'Your last hunch cost you the rest of the night.' : `The killer walks free. It was ${full(G.killer)}, in the ${G.rooms[G.arms[w]]} with the ${arm(w)}.`}</p></div></div></section>`;
-    const best = r.mode === 'night' && bestNight(r.lv), tail = side ? '' : `<section class="dusk"><div><h2>${ok ? `${plan(r).name} cleared with ${clock(r.left)} to spare` : `${plural(r.n, 'case')} solved`}</h2><p>${r.mode === 'endless' ? `Your best in Endless is ${plural(S.best.endless, 'case')}.` : r.record ? '<b>Your best night so far.</b>' : best ? `Your best night: ${best.left ? clock(best.left) + ' to spare' : plural(best.n, 'case') + ' solved'}.` : 'Solve a case to set your first record.'}</p></div>${r.done.length ? track(r) : ''}</section>`;
+    const best = r.mode === 'night' && bestNight(r.lv), tail = side ? '' : `<section class="dusk"><div><h2>${ok ? `${plan(r).name} cleared with ${clock(r.left)} to spare` : `${plural(r.n, 'case')} solved`}</h2><p>${r.friend ? 'This was a friend’s night, so your own best stays as it was.' : r.mode === 'endless' ? `Your best in Endless is ${plural(S.best.endless, 'case')}.` : r.record ? '<b>Your best night so far.</b>' : best ? `Your best night: ${best.left ? clock(best.left) + ' to spare' : plural(best.n, 'case') + ' solved'}.` : 'Solve a case to set your first record.'}</p></div>${r.done.length ? track(r) : ''}</section>`;
     put('#app', `${ok ? solvedBand(r) + (side ? '' : bonus(r, 'Left before dawn')) : lost}<main class="wrap">${tail}${r.rep ? `<p class="lead">${UI.star} +${r.rep} reputation and points to spend.${up ? ` <b>Promoted to ${RANKS[rank()][1].toLowerCase()}.</b> ${unlocks(r.rank0 + 1, rank())}` : ''}</p>` : ''}
-      ${r.opened ? `<p class="lead">${UI.star} <b>${NIGHTS[r.opened].name} unlocked.</b> ${NIGHTS[r.opened].text}</p>` : ''}<p class="acts">${side ? '<button class="pri" data-a="share" data-k="share">Copy my result</button>' : r.mode === 'endless' ? '<button class="pri" data-a="again" data-k="again">Play Endless again</button>' : '<button class="pri" data-a="new" data-i="night" data-k="again">New night</button>'}${r.mode === 'single' ? '<button class="sec" data-a="more" data-k="more">Another like this</button>' : ''}<button class="sec" data-a="done" data-k="done">Back home</button></p>${side ? `<p class="hint" role="status">${copied || `Friends can enter code ${code(r.cs)} on the home screen to race this exact case.`}</p>` : ''}${vital()}<h2>How it fit together</h2><div class="soln">${answer()}${replay()}</div></main>`);
+      ${r.opened ? `<p class="lead">${UI.star} <b>${NIGHTS[r.opened].name} unlocked.</b> ${NIGHTS[r.opened].text}</p>` : ''}<p class="acts">${side ? '<button class="pri" data-a="share" data-k="share">Copy my result</button>' : r.mode === 'endless' ? '<button class="pri" data-a="again" data-k="again">Play Endless again</button>' : `<button class="pri" data-a="share" data-k="share">${copied === 'Copied.' ? 'Copied' : 'Share my night'}</button><button class="sec" data-a="new" data-i="night" data-k="again">New night</button>`}${r.mode === 'single' ? '<button class="sec" data-a="more" data-k="more">Another like this</button>' : ''}<button class="sec" data-a="done" data-k="done">Back home</button></p>${side ? `<p class="hint" role="status">${copied || `Friends can enter code ${code(r.cs)} on the home screen to race this exact case.`}</p>` : r.mode === 'night' ? `<p class="hint" role="status">${copied ? copied === 'Copied.' ? 'Copied. Paste it into any chat.' : copied : 'Copies this text. Friends who open the link play the same night with the same start as you.'}</p><pre class="slip">${nightText(r)}</pre>` : ''}${vital()}<h2>How it fit together</h2><div class="soln">${answer()}${replay()}</div></main>`);
   }
   function unlocks(a, b) {
     const n = []; for (let i = a; i <= b; i++) { DETECTIVES.filter(d => d.r === i).forEach(d => n.push('detective ' + d.name)); Object.values(PERKS).filter(p => p.r === i).forEach(p => n.push(p.name)); }
@@ -1540,7 +1570,7 @@ const Story = (() => {
     prepare([...(live ? [r.cs] : []), ...(d ? [] : [dailyCase()]), ...(wk ? [] : [weeklyCase()])]); // so these open without a wait
     const item = (cls, a, i, t, s) => `<button class="${cls}" data-a="${a}" data-i="${i}" data-k="${i || a}"><strong>${t}</strong><span>${s}</span></button>`;
     put('#app', `<section class="hero">${VISTA}<div class="heroin"><div class="name"><h1>Last Alibi</h1><p>Five murders, one night. Solve them all before dawn.</p></div>
-      <div class="menu">${live ? item('go', 'resume', '', 'Continue', `${r.mode === 'night' ? r.lv ? plan(r).name : 'Tonight' : 'Endless'}, case ${r.n + 1}. ${clock(r.left)} left`) : ''}
+      <div class="menu">${live ? item('go', 'resume', '', 'Continue', `${r.mode === 'night' ? r.friend ? 'Friend’s night' : r.lv ? plan(r).name : 'Tonight' : 'Endless'}, case ${r.n + 1}. ${clock(r.left)} left`) : ''}
       ${item(live ? 'alt' : 'go', 'new', 'night', 'New night', S.lv ? `${NIGHTS[S.lv].name} unlocked` : bn ? `Best: ${bn.left ? clock(bn.left) + ' to spare' : plural(bn.n, 'case') + ' solved'}` : '5 cases, 20 minutes')}
       ${item('alt', 'new', 'endless', 'Endless', S.best.endless ? `Best: ${plural(S.best.endless, 'case')} solved` : 'Solve to push dawn back')}
       ${item('alt', 'daily', '', 'Daily case', d ? `Solved in ${clock(d.t)}. Play again` : `${dailyCase().N}x${dailyCase().N}, same for everyone`)}
@@ -1550,7 +1580,7 @@ const Story = (() => {
       <section class="rank"><div><h2>${RANKS[k][1]}</h2><p>${nx ? `${nx[0] - S.life} more reputation to reach ${nx[1].toLowerCase()}. ${unlocks(k + 1, k + 1)}` : 'You have reached the highest rank.'}</p><div class="prog"><i style="width:${nx ? (S.life - RANKS[k][0]) / (nx[0] - RANKS[k][0]) * 100 : 100}%"></i></div></div></section>
       <h2>Upgrades <span class="pts">${plural(S.pts, 'point')} to spend</span></h2><p class="hint">Small, lasting help for nights and Endless. Every case you solve earns points, even if dawn comes first.</p><ul class="ups">${Object.entries(UPGRADES).map(([k, u]) => { const n = up(k), cost = u.cost[n]; return `<li><div><strong>${u.name}</strong><span>${u.text}</span></div><span class="pips" aria-label="${n} of ${u.cost.length}">${u.cost.map((_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</span>${cost ? `<button class="buy" data-a="buy" data-i="${k}" data-k="b${k}" ${S.pts < cost ? 'disabled' : ''} aria-label="Buy ${u.name} for ${cost} points">${cost}</button>` : '<span class="full">Complete</span>'}</li>`; }).join('')}</ul>
       <h2>Your detective</h2><div class="cards dets">${DETECTIVES.map(q => { const lock = q.r > k; return `<button class="card det${S.det === q.id && !lock ? ' sel' : ''}" data-a="det" data-i="${q.id}" data-k="d${q.id}" aria-pressed="${S.det === q.id}" ${lock ? 'disabled' : ''}>${portrait(...q.face)}<span><strong>${q.name}</strong><em>${q.role}</em><span>${lock ? `Unlocks at ${RANKS[q.r][1].toLowerCase()}` : q.text}</span></span></button>`; }).join('')}</div>
-      <div class="two"><section><h2>Race a friend’s case</h2><p class="hint">Every case has a code. The same code always gives the same case.</p><form id="cf"><label for="code">Case code</label><div class="row"><input id="code" maxlength="12" autocomplete="off" placeholder="7-K3F9Q"><button class="sec">Play</button></div><p class="err" role="alert">${codeErr}</p></form></section>
+      <div class="two"><section><h2>Race a friend</h2><p class="hint">Every case and every night has a code. The same code always gives the same puzzles.</p><form id="cf"><label for="code">Case or night code</label><div class="row"><input id="code" maxlength="400" autocomplete="off" placeholder="7-K3F9Q"><button class="sec">Play</button></div><p class="err" role="alert">${codeErr}</p></form></section>
       <section><h2>Your record</h2><dl class="rec">${[['Cases solved', st.solved], ['Medals', `<span class="tally">${MEDALS.map(m => dot(m[0]) + st[m[0]]).join(' ')}</span>`], ['Nights cleared', st.wins], ...(S.best.old ? [['Endless, old rules', plural(S.best.old, 'case')]] : []), ['Time on the case', st.time < 3600 ? plural(Math.floor(st.time / 60), 'minute') : (st.time / 3600).toFixed(1) + ' hours']].map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl></section></div>
       <p class="foot"><span id="sync">${saved()}</span> <button class="link" data-a="sheet" data-i="backup" data-k="bk">Copy or restore a save</button></p></main>`);
   }
@@ -1650,6 +1680,9 @@ const Story = (() => {
       h = `<div class="puz"><div><h2>Last to leave</h2><p>Tap the four guests in the order they left, first to last.</p><ul class="tries">${t.say.map(([k, a, b]) => `<li><span>${tell[k](`<b>${nm(a)}</b>`, b == null ? '' : `<b>${nm(b)}</b>`)}</span></li>`).join('')}</ul></div><div><ol class="line">${range(4).map(i => `<li class="${i === d.length ? 'on' : ''}"><small>${['First', 'Second', 'Third', 'Last'][i]}</small>${d[i] == null ? '<span class="gap"></span>' : portrait(G.people[d[i]], d[i])}<span>${d[i] == null ? '' : nm(d[i])}</span></li>`).join('')}</ol><div class="opts">${t.who.map(i => `<button class="opt" data-a="queue" data-i="${i}" data-k="l${i}" ${d.includes(i) ? 'disabled' : ''}>${portrait(G.people[i], i)}${nm(i)}</button>`).join('')}</div><p class="err" role="alert">${A.err || ''}</p><div class="acts"><button class="pri" data-a="lineup" data-k="lineup" ${d.length === 4 ? '' : 'disabled'}>That’s the order</button><button class="sec" data-a="wipe" data-k="wipe" ${d.length ? '' : 'disabled'}>Clear</button><button class="sec" data-a="close">Back to the map</button></div></div></div>`; }
     if (sheet.startsWith('new-')) h = `<h2>Start again?</h2><p>You are on case ${S.run.n + 1} with ${clock(S.run.left)} left. Starting over ends that run. Your medals, times and reputation stay.</p><div class="acts"><button class="pri" data-a="force" data-i="${sheet.slice(4)}">Start over</button><button class="sec" data-a="close">Keep my run</button></div>`;
     if (sheet === 'nights') h = `<h2>Choose your night</h2><p>Five cases each. Clear one to unlock the next.</p><div class="nights">${NIGHTS.map((q, i) => { const b = bestNight(i), lock = i > S.lv; return `<button class="opt fork" data-a="new" data-i="night-${i}" data-k="night${i}" ${lock ? 'disabled' : ''}><span><strong>${q.name}</strong><br>${lock ? `Clear the ${NIGHTS[i - 1].name.toLowerCase()} first` : q.text}${!lock && b ? `<br><small>Best: ${b.left ? clock(b.left) + ' to spare' : plural(b.n, 'case') + ' solved'}</small>` : ''}</span></button>`; }).join('')}</div><div class="acts"><button class="sec" data-a="close">Not now</button></div>`;
+    if (sheet === 'friend') { const q = invite, d = detective(q.det), n = Object.values(q.up).reduce((a, b) => a + b, 0), live = S.run && S.run.phase !== 'over';
+      h = `<h2>A friend’s night</h2><div class="pal">${portrait(...d.face)}<p><b>${NIGHTS[q.lv].name}</b><br>You play as ${d.name} with ${clock(startClock('night', q.lv, d, q.up.early))} on the clock${n ? ' and your friend’s upgrades' : ''}.</p></div><p>You both get the same five cases, and the same perks and rules to choose from. Your own upgrades are back after this night.</p><p class="hint">${S.codes.includes(q.seed) ? 'You have played this night before, so it earns no points.' : 'It earns points as usual. It doesn’t change your best night or unlock new ones.'}</p>${live ? `<p><b>You are on case ${S.run.n + 1} with ${clock(S.run.left)} left. Starting this night ends that run.</b></p>` : ''}<div class="acts"><button class="pri" data-a="join" data-k="join">Start this night</button><button class="sec" data-a="close">Not now</button></div>`; }
+    if (sheet === 'lostlink') h = `<h2>This link doesn’t work</h2><p>The night code in it is incomplete, or comes from an older version of the game. Ask your friend to copy their result again.</p><div class="acts"><button class="pri" data-a="close">Play my own night</button></div>`;
     if (sheet === 'fork') { const line = (r, t, i) => `<button class="opt fork" data-a="fork" data-i="${i}" data-k="f${i}"><span><strong>${t}</strong><br>${r.mode === 'night' ? 'Night' : 'Endless'}, case ${r.n + 1}, ${clock(r.left)} left</span></button>`;
       h = `<h2>Which run do you want to keep?</h2><p>You have a run going here and another on your other device. Medals, times and reputation from both are kept either way.</p><div class="opts" style="margin-top:14px">${line(S.run, 'This device', 'here')}${line(store.fork.c.run, 'Other device', 'there')}</div>`; }
     if (sheet === 'backup') h = `<h2>Copy or restore a save</h2><p>Keep this text as a backup, or paste it into the box on another device.${store.state === 'local' ? '' : ' Restoring replaces your progress on all your devices.'}</p><label for="out">Your progress</label><textarea id="out" readonly rows="3">${btoa(unescape(encodeURIComponent(JSON.stringify(S))))}</textarea><p><button class="sec" data-a="copyb">Copy</button> <span role="status">${copied}</span></p><label for="inp">Paste progress here</label><textarea id="inp" rows="3"></textarea><p class="err" role="alert" id="ierr"></p><div class="acts"><button class="pri" data-a="import">Replace my progress</button><button class="sec" data-a="close">Close</button></div>`;
@@ -1673,7 +1706,9 @@ const Story = (() => {
   function draw() { ({ home: drawHome, play: drawPlay, perk: drawPerk, over: drawOver, wait: drawWait })[view](); document.querySelectorAll('.mini .plan').forEach(p => { measure(p); ro?.observe(p); }); drawSheet(); }
   function go(v) { view = v; if (v === 'play' && !sheet && fresh0()) sheet = 'brief'; draw(); scrollTo(0, 0); $('#list')?.scrollTo(0, 0); if (v === 'perk' || v === 'over') payout(); paying = false; }
   const fresh0 = () => { const b = R().b; return !b.met && !b.t; }; // a case nobody has started yet opens with its story
-  const copy = async (t, done) => { try { await navigator.clipboard.writeText(t); copied = done; } catch (e) { copied = 'Copying is blocked here. Select the text and copy it by hand.'; } };
+  const byHand = t => { const a = document.createElement('textarea'); a.value = t; a.style.cssText = 'position:fixed;top:0;opacity:0'; document.body.append(a); a.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (e) { /* not allowed either */ } a.remove(); return ok; }; // for places that block the newer way
+  const unlink = () => { invite = null; try { if (new URLSearchParams(location.search).has('n')) history.replaceState(null, '', location.pathname); } catch (e) { /* the address stays as it is */ } };
+  const copy = async (t, done) => { try { await navigator.clipboard.writeText(t); copied = done; } catch (e) { copied = byHand(t) ? done : 'Copying is blocked here. Select the text and copy it by hand.'; } };
   const after = () => { save(); if (view === 'play') drawBoard(); else go(view); }; // dawn can arrive after any move that costs time
   const race = (mode, cs) => { const s = S.side; if (s && s.mode === mode && s.phase === 'case' && code(s.cs) === code(cs)) { S.act = 'side'; return whenReady(cs, () => { undo = []; calm(); go('play'); }); } whenReady(cs, () => { sideCase(mode, cs); go('play'); intro(); }); };
   const enter = r => whenReady(r.cs, () => { go(r.phase === 'case' ? 'play' : r.phase); if (r.phase === 'case' && S.act === 'run') ahead(r); });
@@ -1685,6 +1720,7 @@ const Story = (() => {
     resume() { S.act = 'run'; undo = []; calm(); enter(S.run); },
     new(i) { if (i === 'night') { if (S.lv) { sheet = 'nights'; return drawSheet(); } i = 'night-0'; } sheet = null; if (S.run && S.run.phase !== 'over') { sheet = 'new-' + i; return drawSheet(); } newRun(i); drawSheet(); go('play'); intro(); },
     force(i) { sheet = null; if (S.run.mode === 'night') score(S.run); newRun(i); go('play'); },
+    join() { const q = invite; if (!q) return; if (S.run && S.run.phase !== 'over' && S.run.mode === 'night') score(S.run); unlink(); sheet = null; newRun('night-' + q.lv, q); drawSheet(); go('play'); intro(); },
     again() { newRun(`${S.run.mode}-${S.run.lv || 0}`); go('play'); },
     done() { copied = ''; if (S.act === 'run') S.run = null; else S.side = null; acts.home(); },
     daily() { race('daily', dailyCase()); },
@@ -1732,16 +1768,16 @@ const Story = (() => {
     onward() { const r = R(); if (r.phase !== 'perk' || r.picks || (r.twists && !r.next)) return; sfx('open'); const c = caseAt(r, r.n); whenReady(c, () => { openCase(r, c); go('play'); ahead(r); }); },
     sheet(i) { copied = ''; if (i === 'safe' || i === 'order') { calm(); A = {}; drawBoard(); } sheet = i; drawSheet(); },
     fork(i) { const f = store.fork; store.fork = null; sheet = null; drawSheet(); receive(f.d, i); },
-    close() { if (sheet === 'fork') return; copied = ''; if (sheet === 'brief') { R().b.met = 1; save(); sheet = null; } else sheet = sheet === 'how' && view === 'play' && fresh0() ? 'brief' : null; drawSheet(); },
+    close() { if (sheet === 'fork') return; if (sheet === 'friend' || sheet === 'lostlink') unlink(); copied = ''; if (sheet === 'brief') { R().b.met = 1; save(); sheet = null; } else sheet = sheet === 'how' && view === 'play' && fresh0() ? 'brief' : null; drawSheet(); },
     mute() { quiet = !quiet; try { quiet ? localStorage.setItem(MUTE, '1') : localStorage.removeItem(MUTE); } catch (e) { /* storage blocked */ } sfx('open'); if (view === 'home') drawHome(); drawSheet(); },
-    async share() { const r = R(), d = r.done.at(-1), m = MEDALS.find(q => q[0] === d.m); await copy(`Last Alibi ${r.mode === 'daily' ? 'daily ' + r.date : r.mode === 'weekly' ? 'tough case, week of ' + r.date : `${sized(r.cs)} case`}: ${clock(d.t)}${m ? `, ${m[1].toLowerCase()} medal` : ''}. Can you beat it? Case code ${code(r.cs)}`, 'Copied. Paste it to a friend along with the link to this game.'); drawOver(); },
+    async share() { const r = R(); if (r.mode === 'night') { await copy(nightText(r), 'Copied.'); return drawOver(); } const d = r.done.at(-1), m = MEDALS.find(q => q[0] === d.m); await copy(`Last Alibi ${r.mode === 'daily' ? 'daily ' + r.date : r.mode === 'weekly' ? 'tough case, week of ' + r.date : `${sized(r.cs)} case`}: ${clock(d.t)}${m ? `, ${m[1].toLowerCase()} medal` : ''}. Can you beat it? Case code ${code(r.cs)}`, 'Copied. Paste it to a friend along with the link to this game.'); drawOver(); },
     async copyb() { await copy($('#out').value, 'Copied.'); drawSheet(); },
     import() { try { const o = JSON.parse(decodeURIComponent(escape(atob($('#inp').value.trim())))); adopt(o); sheet = null; S.act = null; link.force = true; link.dirty = true; keepLink(); save(); later(0); go('home'); } catch (e) { $('#ierr').textContent = 'That text is not a save from this version of Last Alibi. Copy all of it and try again.'; } }
   };
   // Accept a stored or pasted save, keeping only fields of the expected kind: pasted text is never trusted as markup.
   const whole = o => { const f = fresh(), old = q => q && q.gen === GEN ? q : null; const b = { ...f.best, ...o.best }; if (!o.clk && b.night?.left) b.night = { ...b.night, left: Math.max(0, b.night.left - 600) }; // nights used to be 30 minutes: old bests are measured against the 20-minute clock
     if ((o.clk || 0) < 21) { b.old = Math.max(b.old, b.endless); b.endless = 0; } // Endless got harder: the old best is kept apart
-    return { ...f, ...o, clk: 21, lv: o.lv ?? (o.stats?.wins ? 1 : 0), pts: o.pts ?? o.life ?? 0, up: { ...o.up }, run: old(o.run), side: old(o.side), act: old(o[o.act]) ? o.act : null, best: b, stats: { ...f.stats, ...o.stats } }; };
+    return { ...f, ...o, clk: 21, lv: o.lv ?? (o.stats?.wins ? 1 : 0), pts: o.pts ?? o.life ?? 0, up: { ...o.up }, run: old(o.run), side: old(o.side), codes: Array.isArray(o.codes) ? o.codes : [], act: old(o[o.act]) ? o.act : null, best: b, stats: { ...f.stats, ...o.stats } }; };
   function adopt(o) {
     if (!o || o.v !== 2 || typeof o.life !== 'number' || /[<>&]/.test(JSON.stringify(o))) throw new Error('not a save');
     S = whole(o); gKey = '';
@@ -1771,7 +1807,7 @@ const Story = (() => {
   document.addEventListener('touchstart', e => { if (e.target.closest?.('.live .cell') && e.cancelable) e.preventDefault(); }, { passive: false }); // the map handles its own touches: no scrolling, zooming or magnifier, and no lost tap after a drag
   document.addEventListener('contextmenu', e => { if (e.target.closest('.live')) e.preventDefault(); }); // holding a finger down must not open a menu
   document.addEventListener('mouseover', e => { const t = e.target.closest?.('.aiming .cell'), r = t?.dataset.r; document.querySelectorAll('.cell.aim').forEach(q => { if (q.dataset.r !== r) q.classList.remove('aim'); }); if (r) document.querySelectorAll(`.aiming .cell[data-r="${r}"]`).forEach(q => q.classList.add('aim')); });
-  document.addEventListener('submit', e => { e.preventDefault(); const c = readCode($('#code').value); if (!c) { codeErr = 'That code is not valid. It looks like 7-K3F9Q.'; $('.err').textContent = codeErr; return; } codeErr = ''; race('code', c); });
+  document.addEventListener('submit', e => { e.preventDefault(); const t = $('#code').value, c = readCode(t); if (!c && (invite = readNight(t))) { $('.err').textContent = codeErr = ''; sheet = 'friend'; return drawSheet(); } if (!c) { codeErr = 'That code is not valid. A case looks like 7-K3F9Q, a night like Q-K7M2P-4XB9.'; $('.err').textContent = codeErr; return; } codeErr = ''; race('code', c); });
   $('#dlg').addEventListener('cancel', e => { e.preventDefault(); acts.close(); });
   document.addEventListener('keydown', e => {
     if (view !== 'play' || sheet || e.altKey || ((e.metaKey || e.ctrlKey) && e.key !== 'z')) return;
@@ -1814,6 +1850,7 @@ const Story = (() => {
     m.best.endless = most(c.best.endless, l.best.endless); m.best.old = most(c.best.old, l.best.old); m.lv = most(c.lv, l.lv); for (const [k, t] of Object.entries(l.best.times)) if (!m.best.times[k] || t < m.best.times[k]) m.best.times[k] = t;
     const better = (p, q) => !p || (q && (q.n > p.n || (q.n === p.n && q.left > p.left))) ? q : p; m.best.night = better(c.best.night, l.best.night); m.best.nights = {}; for (const k of new Set([...Object.keys(c.best.nights), ...Object.keys(l.best.nights)])) m.best.nights[k] = better(c.best.nights[k], l.best.nights[k]);
     for (const o of ['daily', 'weekly']) for (const [k, d] of Object.entries(l[o])) if (!m[o][k] || d.t < m[o][k].t) m[o][k] = d;
+    m.codes = [...new Set([...c.codes, ...l.codes])].slice(-200);
     m.log = [...new Map([...c.log, ...l.log].map(o => [o.at, o])).values()].sort((x, y) => x.at - y.at).slice(-60);
     m.seen = most(c.seen, l.seen); m.det = l.det; m.side = l.side;
     if (same) {
@@ -1837,7 +1874,7 @@ const Story = (() => {
     if (mix) later(300);
     if (view === 'play' && JSON.stringify(R()?.b) === old) return true;
     undo = []; calm();
-    const r = R(), typed = $('#code')?.value, at = document.activeElement?.id === 'code'; if (sheet !== 'backup' && sheet !== 'how') sheet = null;
+    const r = R(), typed = $('#code')?.value, at = document.activeElement?.id === 'code'; if (sheet !== 'backup' && sheet !== 'how' && sheet !== 'friend') sheet = null;
     const show = () => { const same = view; view = !r ? 'home' : r.phase === 'case' ? 'play' : r.phase; ({ home: drawHome, play: drawPlay, perk: drawPerk, over: drawOver })[view](); if (sheet === null) drawSheet(); if (same !== view) scrollTo(0, 0); };
     if (r) whenReady(r.cs, () => { if (r.phase === 'case') say('Picked up where your other device left off.'); show(); if (r.phase === 'case' && S.act === 'run') ahead(r); }); else show();
     if (typed && $('#code')) { $('#code').value = typed; if (at) $('#code').focus(); }
@@ -1901,7 +1938,9 @@ const Story = (() => {
     let raw = d && d.s; if (!raw) try { raw = JSON.parse(localStorage.getItem(KEY)); } catch (e) { /* no saved game */ }
     if (raw) try { adopt(raw); } catch (e) { S = fresh(); }
     try { localStorage.removeItem('last-alibi-v1'); localStorage.removeItem('last-alibi-v1-link'); } catch (e) { /* storage blocked */ } // the first version of the game: its progress was reset
-    sig = signature(); const r = R(); view = 'home';
+    sig = signature(); let q = null; try { q = new URLSearchParams(location.search).get('n'); } catch (e) { /* no address to read */ }
+    if (q) { invite = readNight(q); sheet = invite ? 'friend' : 'lostlink'; S.act = null; } // opened from a friend's link: ask first, and leave any run where it was
+    const r = R(); view = 'home';
     try { if (r) enter(r); else draw(); } catch (e) { S.run = S.side = S.act = null; view = 'home'; sheet = null; draw(); } // a damaged run never blocks the game
   }
   const hot = window.claude?.hot; hot?.snapshot?.(() => ({ s: S }));
