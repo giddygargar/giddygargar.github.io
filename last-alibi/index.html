@@ -65,7 +65,7 @@ label{font-weight:600;font-size:15px;display:block;margin:12px 0 4px}.row{displa
 #tools{display:flex;gap:6px;padding-left:18px}.tool{flex:1;min-height:46px;border-radius:10px;background:var(--soft);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:13px;font-weight:600}.tool:hover:not(:disabled){background:var(--line)}.tool:disabled{color:color-mix(in srgb,var(--mute) 70%,transparent)}.tool.on{background:var(--ink);color:var(--bg)}#tools .pri{flex:1.2;padding:8px 10px}
 .right{display:flex;flex-direction:column;min-height:0}#list{overflow-y:auto;flex:1;padding-right:6px;overscroll-behavior:contain}#list h2{font-size:18px;margin:16px 0 4px}
 .rules:empty{display:none}.rules{background:var(--soft);border-radius:12px;padding:12px 14px;font-size:15px;display:grid;gap:6px}.chips{display:flex;flex-wrap:wrap;gap:6px}.chip{background:var(--ink);color:var(--bg);border-radius:20px;padding:2px 10px;font-size:13px;font-weight:600}
-.clue{width:100%;min-height:46px;display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:10px;align-items:center;padding:7px 4px;border-bottom:1px solid var(--line);line-height:1.35}.clue:hover{background:var(--soft)}.clue .face,.wi{width:30px;height:30px}.wi svg{display:block}.clue em{font-style:normal;font-weight:600}.clue small{color:var(--mute);font-size:13px}.cut>span:nth-child(2){text-decoration:line-through;color:var(--mute)}
+.clue{width:100%;min-height:46px;display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:10px;align-items:center;padding:7px 4px;border-bottom:1px solid var(--line);line-height:1.35}.clue:hover{background:var(--soft)}.clue .face,.wi{width:30px;height:30px}.wi svg{display:block}.clue em{font-style:normal;font-weight:600}.cut>span:nth-child(2){text-decoration:line-through;color:var(--mute)}
 .rb{width:26px;height:26px;border-radius:6px;background:var(--rc);border:2px solid var(--wall);display:inline-block}
 .lit{background:color-mix(in srgb,var(--fill) 12%,transparent)}.faded span{color:var(--mute)}
 .kits{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.kit{min-height:40px;padding:6px 14px;border-radius:20px;border:1.5px solid var(--ink);font-weight:600;font-size:14px;display:inline-flex;align-items:center}.kit:hover:not(:disabled):not(.off){background:var(--soft)}.kit:disabled,.off{border-color:var(--line);color:var(--mute)}
@@ -152,7 +152,7 @@ dialog{border:0;padding:0;border-radius:18px;background:var(--bg);color:var(--in
 .rules,.seal{font-size:inherit}.rules{padding:6px 10px;gap:3px;line-height:1.3;border-radius:9px}#list h2{font-size:15px}
 .kits{gap:4px;margin-bottom:5px}.kit{min-height:27px;padding:2px 10px;font-size:12.5px}
 .seal{padding:8px 10px;line-height:1.3;margin-bottom:5px;border-radius:9px}.steps{margin:6px 0;gap:3px}.steps li{width:24px;height:24px;border-radius:6px;font-size:14px}.steps .i{width:14px;height:14px}
-.clue .ok,.clue .no,.clue small{font-size:0}.clue .ok::before,.clue .no::before,.clue small::before{font-size:13px;content:"✓"}.clue .no::before{content:"✗"}.clue small::before{content:"★"}
+.clue .ok,.clue .no{font-size:0}.clue .ok::before,.clue .no::before{font-size:13px;content:"✓"}.clue .no::before{content:"✗"}.src i{display:none}.src{padding:2px 4px}
 }
 .play:is([data-fit="5"],[data-fit="6"],[data-fit="7"]){.clue .face,.wi{width:18px;height:18px}.clue{grid-template-columns:18px minmax(0,1fr) auto;gap:6px;padding-block:1px;line-height:1.2}.clue .rb{width:16px;height:16px;margin:0}.kit{min-height:24px;padding:1px 8px;font-size:12px}}
 .play[data-fit="7"] :is(.clue .face,.wi,.clue .rb){width:15px;height:15px}.play[data-fit="7"] .rules p:nth-last-child(2){display:none}
@@ -231,7 +231,16 @@ dialog{border:0;padding:0;border-radius:18px;background:var(--bg);color:var(--in
 #coach{padding-left:22px!important;min-height:24px;font-size:15px;text-wrap:balance}#coach.hot{color:#ffdf9a;font-weight:700}
 .tool{background:none;flex-direction:row;gap:6px;font-size:15px;flex:none;padding:0 10px 0 4px}.tool:hover:not(:disabled){background:#ffffff1f}.tool:disabled{color:#ffffff80}.tool small{font-weight:500;color:var(--mute);font-size:13.5px}#tools{align-items:center;justify-content:space-between}#tools .pri{flex:0 1 150px;background:#fff;color:#b5122f;font-weight:700}#tools .pri:hover{background:#ffe6de}
 .who:hover{background:#ffffff1f}.who.sel{background:#fff;color:#1d0f1c;border-color:#fff}.who .face{width:min(42px,92%)}.gun .face{width:min(36px,86%);padding:4px}.set{justify-content:space-between}.who.set1 .face{opacity:.4}.ini{box-shadow:0 0 0 1.5px #fff}
-.clue{border:0}#list h2{letter-spacing:0}#list h2+.rules{background:none;padding:0 4px 4px;font-size:.95em}
+.clue{border:0}
+/* clues from a perk or a puzzle */
+.got{--tag:#f6b93b;--on:#2a1605;border-radius:10px}.got.puz{--tag:light-dark(#6141c9,#b8a2ff);--on:light-dark(#fff,#1d1038)}.got,.got:hover{background:color-mix(in srgb,var(--tag) 13%,transparent)}.got.lit{background:color-mix(in srgb,var(--tag) 30%,transparent)}li:has(>.got)+li>.got{margin-top:2px}
+.src{display:inline-flex;align-items:center;gap:3px;vertical-align:.08em;margin-left:3px;padding:1px 7px 1px 5px;border-radius:20px;background:var(--tag);color:var(--on);font-size:12px;line-height:1.35;font-weight:700;white-space:nowrap}.src i{font-style:normal}.src .i{width:12px;height:12px;color:inherit}
+.got:is(.new,.lit){animation:got 1.1s ease-out 2}.got:is(.new,.lit) .src{animation:tag .6s .15s cubic-bezier(.2,1.6,.4,1) both}@keyframes got{0%{box-shadow:0 0 0 0 var(--tag);background:color-mix(in srgb,var(--tag) 55%,transparent)}100%{box-shadow:0 0 0 9px transparent}}@keyframes tag{from{transform:scale(0) rotate(-25deg)}}
+body:has(#dlg[open]) .got,body:has(#dlg[open]) .got .src{animation:none}
+@media(prefers-reduced-motion:reduce){.got,.got .src{animation:none!important}}
+.mini .plan{--u:50px}
+.mini .rl.one .wt{position:absolute;left:0;top:calc(var(--u)*.38)} /* a narrow room has no space beside its name */
+#list h2{letter-spacing:0}#list h2+.rules{background:none;padding:0 4px 4px;font-size:.95em}
 /* perks that can be used right now */
 .slim .tool .i{display:none}.slim .tool{padding:0 6px 0 2px;gap:4px}.slim #tools .pri{flex-basis:104px;padding-inline:8px}
 .kit.act{background:#f6b93b;border-color:#f6b93b;color:#2a1605;font-weight:700;box-shadow:0 3px 0 #b97a10,0 6px 14px -4px #b97a1099;gap:6px}.kit.act:hover:not(:disabled){background:#ffcb5c}.kit.act:active{transform:translateY(2px);box-shadow:0 1px 0 #b97a10}.kit.act:disabled{background:none;border-color:var(--line);color:var(--mute);box-shadow:none;font-weight:500}.kit.act .i{width:15px;height:15px}.kit.act.new{animation:ready .8s 3}@keyframes ready{50%{box-shadow:0 0 0 6px #f6b93b55,0 3px 0 #b97a10}}
@@ -986,6 +995,7 @@ moon: '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.500
     reveal: '<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.300" aria-hidden="true"><path d="M1.500 12Q12-1 22.500 12 12 25 1.500 12z"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>',
     cross: '<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
     people: '<svg class="i" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="7.500" r="4.500"/><path d="M3 22c0-6 3-8 9-8s9 2 9 8z"/></svg>',
+    key: '<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7.500" cy="12" r="4.500"/><path d="M12 12h10v5M17 12v4"/></svg>',
     foot: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><ellipse cx="7.500" cy="13" rx="3" ry="4.500"/><ellipse cx="7.500" cy="20" rx="2.200" ry="2.200"/><ellipse cx="16.500" cy="5" rx="3" ry="4.500"/><ellipse cx="16.500" cy="12" rx="2.200" ry="2.200"/></svg>',
     undo: '<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5L3 10l5 5M3 10h11a6 6 0 0 1 0 12h-3"/></svg>',
     note: '<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.300" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19z"/></svg>',
@@ -1182,7 +1192,13 @@ const Story = (() => {
       while (left.length > 1 && tries.length < 7) { const g = pick(p, all), m = marks(g, key); if (m[0] > 1 || m[0] + m[1] > 2) continue; const l = left.filter(k => String(marks(g, k)) === String(m)); if (l.length < left.length) { tries.push({ g, m }); left = l; } }
       if (left.length > 1) continue;
       for (const t of [...tries]) { const less = tries.filter(q => q !== t); if (all.filter(k => less.every(q => String(marks(q.g, k)) === String(q.m))).length === 1) tries = less; }
-      if (tries.length < 6) return { key, tries };
+      if (tries.length > 5) continue;
+      if (!tries.some(t => t.m[0] + t.m[1] === 0)) { // always one try that is all wrong: three digits to rule out at once
+        const wrong = shuffle(p, all.filter(k => marks(k, key).join() === '0,0')).map(g => ({ g, m: [0, 0] })), one = l => all.filter(k => l.every(t => String(marks(t.g, k)) === String(t.m))).length === 1;
+        let none = wrong[0], spare = null; if (tries.length > 4) for (const w of wrong) if ((spare = tries.find(q => one([w, ...tries.filter(t => t !== q)])))) { none = w; break; } // it takes another's place when the list is long
+        tries = [none, ...tries.filter(t => t !== spare)];
+      }
+      return { key, tries };
     }
   }
   const FIT = { before: (o, a, b) => o.indexOf(a) < o.indexOf(b), next: (o, a, b) => o.indexOf(b) === o.indexOf(a) + 1, notfirst: (o, a) => o[0] !== a, notlast: (o, a) => o[3] !== a, between: (o, a) => o[0] !== a && o[3] !== a };
@@ -1311,7 +1327,7 @@ const Story = (() => {
   }
   function tapCell(c, hold) {
     const r = R(), b = r.b, at = b.pos.indexOf(c), it = G.items[c], blk = BLOCKS.includes(it);
-    if (probe === 'hound') { probe = null; r.use.hound = 0; const p = G.pos[V()], N = G.N; b.found.push({ k: 'dist', x: V(), cell: c, n: Math.abs((p / N | 0) - (c / N | 0)) + Math.abs(p % N - c % N) }); return say(`${sq(c)} is ${plural(b.found.at(-1).n, 'step')} from the victim.`); }
+    if (probe === 'hound') { probe = null; r.use.hound = 0; const p = G.pos[V()], N = G.N; b.found.push({ k: 'dist', x: V(), cell: c, n: Math.abs((p / N | 0) - (c / N | 0)) + Math.abs(p % N - c % N) }); found1(); return say(`${sq(c)} is ${plural(b.found.at(-1).n, 'step')} from the victim.`); }
     if (probe === 'trail') {
       if (blk) return say(`Nobody can stand on a ${thing(it)}.`);
       probe = null; if (c === G.pz.end) { b.found.push({ k: 'at', x: G.pz.x, cell: c }); return opened(`${Who(G.pz.x)} stood on ${sq(c)}, and dropped a note.`); }
@@ -1329,7 +1345,8 @@ const Story = (() => {
   function conflicts(pos) { const N = G.N, s = new Set(); pos.forEach((a, i) => pos.forEach((c, j) => { if (i < j && a != null && c != null && ((a / N | 0) === (c / N | 0) || a % N === c % N)) { s.add(a); s.add(c); } })); return s; }
   function suspectNow() { const b = R().b, v = b.pos[V()]; if (v == null) return null; const m = range(V()).filter(i => b.pos[i] != null && G.room[b.pos[i]] === G.room[v]); return m.length === 1 ? m[0] : null; }
   const sealed = i => !!G.pz && i === G.pz.i && !R().b.pz;
-  const opened = t => { sfx('open'); R().b.pz = 1; tall = false; glow = { ids: [G.pz.i], cells: [] }; say(`${t} Your new clue: ${plain(words(G.all[G.pz.i]))}`); }; // the vital clue comes out of its puzzle
+  const opened = t => { sfx('open'); R().b.pz = 1; tall = false; glow = { ids: [G.pz.i, ...R().b.found.flatMap((c, j) => c.k === 'at' ? [200 + j] : [])], cells: [] }; say(`${t} Your new clue: ${plain(words(G.all[G.pz.i]))}`); }; // the vital clue comes out of its puzzle
+  const found1 = () => { glow = { ids: [199 + R().b.found.length], cells: [] }; }; // light up the newest finding
   const known = () => [...G.all.filter((_, i) => !sealed(i)), ...R().b.found];
   const check = c => Engine.evaluate(G, c, R().b.pos, R().b.arms);
 
@@ -1362,7 +1379,7 @@ const Story = (() => {
       const ruled = live && at < 0 && !blk && (rows.has(y) || cols.has(x)), xed = live && b.x.includes(c);
       if (blk) cls.push('blk'); if (ruled || xed) cls.push('ruled'); if (cf.has(c) || (at >= 0 && bad.includes(at))) cls.push('bad');
       const lab = G.label[c], nt = live && at < 0 && !xed && !ruled && b.notes[c]?.filter(i => pos[i] == null) || []; // notes in a taken row or column, or about someone placed, stay stored but hidden
-      if (lab) { const w = arms.indexOf(lab[0]), an = live && w < 0 && b.an[lab[0]]?.filter(q => arms[q] == null) || []; tags += `<span class="rl" style="grid-area:${y + 2}/${x + 2}/auto/span ${lab[1]}"><span>${G.rooms[lab[0]]}</span>${w >= 0 ? `<span class="wt${live && bad.includes('a' + w) ? ' off' : ''}">${WEAPONS[G.gear[w]]}</span>` : an.map(q => `<span class="wt maybe">${WEAPONS[G.gear[q]]}</span>`).join('')}</span>`; }
+      if (lab) { const w = arms.indexOf(lab[0]), an = live && w < 0 && b.an[lab[0]]?.filter(q => arms[q] == null) || []; tags += `<span class="rl${lab[1] < 2 ? ' one' : ''}" style="grid-area:${y + 2}/${x + 2}/auto/span ${lab[1]}"><span>${G.rooms[lab[0]]}</span>${w >= 0 ? `<span class="wt${live && bad.includes('a' + w) ? ' off' : ''}">${WEAPONS[G.gear[w]]}</span>` : an.map(q => `<span class="wt maybe">${WEAPONS[G.gear[q]]}</span>`).join('')}</span>`; }
       const inRoom = arms.indexOf(rm), desc = `${sq(c)}, ${G.rooms[rm]}${it ? ', ' + thing(it) : ''}${at >= 0 ? ', ' + who(at) : ''}${inRoom >= 0 ? `, room with the ${arm(inRoom)}` : ''}${xed ? ', crossed out' : ''}`;
       const inner = `${at >= 0 ? `<span class="tok${live && b.lock.includes(at) ? ' lock' : ''}${!live && at === G.killer ? ' kill' : ''}" style="--c:${ink(at)}">${portrait(G.people[at], at, at === N - 1)}<span class="lb">${initial(at)}</span></span>` : ''}${step(c, live)}${xed ? '<span class="x on"></span>' : ruled ? '<span class="x"></span>' : ''}${nt.length ? `<span class="nt">${nt.map(i => `<b style="--c:${ink(i)}">${initial(i)}</b>`).join('')}</span>` : ''}`;
       h += live ? `<button class="${cls.join(' ')}" data-a="cell" data-i="${c}" data-k="c${c}" data-r="${rm}" aria-label="${desc}">${inner}</button>` : `<span class="${cls.join(' ')}" title="${desc}">${inner}</span>`;
@@ -1409,11 +1426,13 @@ const Story = (() => {
   const people = n => n === 1 ? '1 person' : n + ' people';
   const rooms = rs => rs.map(q => `<b>${G.rooms[q]}</b>`).join(', ').replace(/, ([^,]*)$/, ' or $1');
   const icon = c => c.x != null ? portrait(G.people[c.x], c.x, c.x === V()) : c.w != null ? `<span class="wi">${WEAPONS[G.gear[c.w]]}</span>` : `<span class="rb r${c.r}"></span>`;
+  // Clues you earned carry a mark: a gold star from a perk, a violet key from a puzzle. They flash once as they arrive.
+  const source = (c, i) => c.kit || (i >= 200 && c.k !== 'at') ? 'perk' : i >= 200 || (i < 100 && G.pz?.i === i) ? 'puz' : '';
   function clueRow(c, i) {
-    const b = R().b, cut = b.cut.includes(i);
+    const b = R().b, cut = b.cut.includes(i), from = source(c, i);
     const v = check(c), lit = glow && (glow.ids?.includes(i) || (glow.who != null && Engine.flat(c).some(q => q.x === glow.who || q.y === glow.who)) || (glow.w != null && Engine.flat(c).some(q => q.w === glow.w)));
     const s = v === null ? '' : v ? '<span class="ok" title="Fits your board">fits</span>' : `<span class="no" title="Does not match your board">${c.said ? 'untrue' : 'doesn’t fit'}</span>`;
-    return `<li><button class="clue${cut ? ' cut' : ''}${lit ? ' lit' : ''}" data-a="cut" data-i="${i}" data-k="q${i}" aria-pressed="${cut}">${icon(c)}<span>${c.said ? `<em>${nm(c.x)}:</em> “${words(c)}”` : words(c)}${c.kit ? ' <small title="From a perk">from a perk</small>' : ''}</span>${s}</button></li>`;
+    return `<li><button class="clue${cut ? ' cut' : ''}${lit ? ' lit' : ''}${from ? ' got ' + from : ''}${c.kit && b.t < 8 ? ' new' : ''}" data-a="cut" data-i="${i}" data-k="q${i}" aria-pressed="${cut}">${icon(c)}<span>${c.said ? `<em>${nm(c.x)}:</em> “${words(c)}”` : words(c)}${from ? ` <span class="src" title="${from === 'perk' ? 'From a perk' : 'From solving a puzzle'}">${from === 'perk' ? UI.star : UI.key}<i>${from === 'perk' ? 'Perk' : 'Puzzle'}</i></span>` : ''}</span>${s}</button></li>`;
   }
 
   /* ---------- play screen ---------- */
@@ -1690,7 +1709,7 @@ const Story = (() => {
   }
 
   /* ---------- drawing and input ---------- */
-  function put(s, html) { const el = $(s); if (!el) return; const k = el.contains(document.activeElement) && document.activeElement.dataset.k; el.innerHTML = html; if (k) el.querySelector(`[data-k="${k}"]`)?.focus({ preventScroll: true }); }
+  function put(s, html) { const el = $(s); if (!el) return; const k = el.contains(document.activeElement) && document.activeElement.dataset.k; el.innerHTML = html; el.querySelectorAll('.mini .plan').forEach(p => { measure(p); ro?.observe(p); }); if (k) el.querySelector(`[data-k="${k}"]`)?.focus({ preventScroll: true }); }
   // Like put, but keeps every element that is still right and changes only the rest, so nothing on screen is thrown away on a tap.
   function morph(s, html) { const t = document.createElement('template'); t.innerHTML = html; blend($(s), t.content); }
   function blend(a, b) {
@@ -1703,7 +1722,7 @@ const Story = (() => {
       blend(o, n);
     });
   }
-  function draw() { ({ home: drawHome, play: drawPlay, perk: drawPerk, over: drawOver, wait: drawWait })[view](); document.querySelectorAll('.mini .plan').forEach(p => { measure(p); ro?.observe(p); }); drawSheet(); }
+  function draw() { ({ home: drawHome, play: drawPlay, perk: drawPerk, over: drawOver, wait: drawWait })[view](); drawSheet(); }
   function go(v) { view = v; if (v === 'play' && !sheet && fresh0()) sheet = 'brief'; draw(); scrollTo(0, 0); $('#list')?.scrollTo(0, 0); if (v === 'perk' || v === 'over') payout(); paying = false; }
   const fresh0 = () => { const b = R().b; return !b.met && !b.t; }; // a case nobody has started yet opens with its story
   const byHand = t => { const a = document.createElement('textarea'); a.value = t; a.style.cssText = 'position:fixed;top:0;opacity:0'; document.body.append(a); a.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (e) { /* not allowed either */ } a.remove(); return ok; }; // for places that block the newer way
@@ -1749,7 +1768,7 @@ const Story = (() => {
     dropTheory() { const r = R(), b = r.b; restore(b, b.th); delete b.th; undo = []; calm(); say('Theory thrown away. Your map is back as it was.'); after(); },
     question() { A = { who: null, rs: [] }; sheet = 'question'; drawSheet(); },
     hunch() { A = { who: null }; sheet = 'hunch'; drawSheet(); },
-    ask() { const r = R(), b = r.b; if (A.who == null || !A.rs.length || !r.use.question) return; r.use.question = 0; const gun = A.who >= W0, w = A.who - W0, yes = A.rs.includes(gun ? G.arms[w] : G.room[G.pos[A.who]]), rs = [...A.rs].sort((x, y) => x - y); b.found.push(gun ? { k: yes ? 'wany' : 'wnone', w, rs } : { k: yes ? 'any' : 'none', x: A.who, rs }); sheet = null; say(`${yes ? 'Yes' : 'No'}. The answer is under Your findings.`); drawSheet(); after(); },
+    ask() { const r = R(), b = r.b; if (A.who == null || !A.rs.length || !r.use.question) return; r.use.question = 0; const gun = A.who >= W0, w = A.who - W0, yes = A.rs.includes(gun ? G.arms[w] : G.room[G.pos[A.who]]), rs = [...A.rs].sort((x, y) => x - y); b.found.push(gun ? { k: yes ? 'wany' : 'wnone', w, rs } : { k: yes ? 'any' : 'none', x: A.who, rs }); found1(); tall = false; sheet = null; say(`${yes ? 'Yes' : 'No'}. The answer is under Your findings.`); drawSheet(); after(); },
     bet() { if (A.who == null) return; R().hunch = A.who; sheet = null; say(`Your hunch is ${nm(A.who)}. Now prove it.`); drawSheet(); after(); },
     check() { doCheck(); after(); },
     reveal() { doReveal(); after(); },
